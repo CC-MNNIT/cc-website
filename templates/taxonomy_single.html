@@ -1,10 +1,48 @@
-{% extends "index.html" %}
+{% import "macros/head.html" as macros_head %}
+{% import "macros/search.html" as macros_search %}
+{% import "macros/header.html" as macros_header %}
+{% import "macros/footer.html" as macros_footer %}
+{% import "macros/sidebar.html" as macros_sidebar %}
 
-{% block header %}
-    {{ macros_header::header(config=config, lang=lang) }}
-{% endblock header %}
+<!DOCTYPE html>
+{{ macros_head::html_tag(config=config, lang=lang) }}
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ term.name }} - {{ taxonomy.name | capitalize }} - {{ config.title }}</title>
+    <meta name="description" content="Posts tagged with {{ term.name }}">
+    
+    {# Include theme CSS and scripts #}
+    <link rel="stylesheet" href="{{ get_url(path='css/main.css') }}">
+    {% if config.extra.custom_css %}
+    <link rel="stylesheet" href="{{ get_url(path=config.extra.custom_css) }}">
+    {% endif %}
+    
+    {# Theme initialization script #}
+    <script>
+        (function() {
+            var themeMapping = { "goyo-dark": "night", "goyo-light": "lofi" };
+            var defaultColorset = "{{ config.extra.theme.colorset | default(value='dark') }}";
+            var themeMap = { "dark": "goyo-dark", "light": "goyo-light" };
+            var fallbackTheme = themeMap[defaultColorset] || "goyo-dark";
+            var currentUserTheme = localStorage.getItem('theme') || fallbackTheme;
+            var actualTheme = themeMapping[currentUserTheme] || currentUserTheme;
+            document.documentElement.setAttribute("data-theme", actualTheme);
+        })();
+    </script>
+</head>
+<body>
+    {{ macros_search::search(config=config) }}
 
-{% block content %}
+    <div class="drawer lg:drawer-open">
+        <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+        <div class="drawer-content flex flex-col pt-16">
+            {{ macros_header::header(config=config, lang=lang) }}
+
+            <div class="p-8 w-full flex justify-center">
+                <div class="w-full max-w-7xl">
+                    <main class="prose w-full">
     <div class="mb-8 pb-4 border-b border-gray-500/15">
         <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
             <a href="/blog" class="hover:text-primary">Blog</a>
@@ -43,17 +81,13 @@
                     </div>
 
                     <div class="flex flex-wrap gap-2 mb-3">
-                        {# Handle Categories #}
-                        {% set categories = page.taxonomies.categories | default(value=page.extra.categories | default(value=[])) %}
-                        {% for cat in categories %}
-                            <span class="badge badge-primary badge-outline badge-sm">{{ cat }}</span>
-                        {% endfor %}
-
-                        {# Handle Tags #}
-                        {% set tags = page.taxonomies.tags | default(value=page.extra.tags | default(value=[])) %}
-                        {% for tag in tags %}
-                            <span class="badge badge-ghost badge-outline badge-sm">#{{ tag }}</span>
-                        {% endfor %}
+                        {# Display Tags #}
+                        {% if page.taxonomies.tags %}
+                            {% for tag in page.taxonomies.tags %}
+                                {% set tag_slug = tag | slugify %}
+                                <a href="/tags/{{ tag_slug }}" class="badge badge-ghost badge-outline badge-sm hover:badge-primary transition-colors">#{{ tag }}</a>
+                            {% endfor %}
+                        {% endif %}
                     </div>
                     <p class="text-base-content/80">
                         {% if page.description %}
@@ -77,4 +111,21 @@
         <span>No posts found in this {{ taxonomy.name }}.</span>
     </div>
     {% endif %}
-{% endblock content %}
+                    </main>
+                </div>
+            </div>
+
+            {{ macros_footer::footer(config=config, current_url=config.base_url) }}
+        </div>
+
+        {{ macros_sidebar::sidebar(config=config, lang=lang, current_path=current_path, section=false) }}
+    </div>
+
+    {# Scripts #}
+    <script src="{{ get_url(path='goyo.js') }}"></script>
+    {% if config.build_search_index %}
+    <script src="{{ get_url(path='elasticlunr.min.js') }}"></script>
+    <script src="{{ get_url(path='search_index.' ~ lang ~ '.js') }}"></script>
+    {% endif %}
+</body>
+</html>
