@@ -1,0 +1,1676 @@
+
+<!DOCTYPE html>
+
+<html lang="en" style="background-color: #0f172a;">
+
+<head>
+    
+        
+    
+    
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Resource Hints for better performance -->
+    
+
+    <!-- Initialize theme and brightness before CSS loads to prevent FOUC -->
+    <script>
+        (function() {
+            // Migrate legacy saved theme values to the current identifiers
+            try {
+                var legacy = localStorage.getItem('theme');
+                if (legacy === 'goyo-dark' || legacy === 'goyo-light') {
+                    localStorage.setItem('theme', legacy === 'goyo-dark' ? 'cc-dark' : 'cc-light');
+                }
+            } catch (e) {}
+            // Theme mapping - user-facing names are the theme identifiers
+            var themeMapping = { "cc-dark": "cc-dark", "cc-light": "cc-light" };
+            
+            
+            
+            
+                
+                
+                
+                
+            
+            // Get default values from config
+            var defaultColorset = "dark";
+            var darkBrightness = "normal";
+            var lightBrightness = "normal";
+            var themeMap = { "dark": "cc-dark", "light": "cc-light" };
+            var fallbackTheme = themeMap[defaultColorset] || "cc-dark";
+            
+            // Expose brightness config for global use (e.g., js/theme.js)
+            window.darkBrightness = darkBrightness;
+            window.lightBrightness = lightBrightness;
+            
+            // Get theme from localStorage or use fallback
+            var currentUserTheme = localStorage.getItem('theme') || fallbackTheme;
+            var actualTheme = themeMapping[currentUserTheme] || currentUserTheme;
+            
+            // Determine brightness based on current theme
+            var currentBrightness = (currentUserTheme === "cc-dark") ? darkBrightness : lightBrightness;
+            
+            // Set theme and brightness attributes immediately
+            document.documentElement.setAttribute("data-theme", actualTheme);
+            document.documentElement.setAttribute("data-brightness", currentBrightness);
+        })();
+    </script>
+
+    <style>
+        
+        
+        
+            
+            
+            
+        
+        
+            
+            @font-face {
+                font-family: "Pretendard-Regular";
+                src: url('https://cc-club.in/fonts/Pretendard-Regular.woff') format("woff");
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+            }
+            body {
+                font-family: "Pretendard-Regular", sans-serif;
+            }
+        
+    </style>
+
+    
+        
+            <meta name="description" content="How I designed and shipped Pulse, an in-house engagement and analytics engine at Flabs, and why I picked each piece of the stack over the alternatives." />
+        
+    
+
+    <title>Building Pulse During My Internship: Designing an Event Ingestion and Analytics Backend That Survives Production | Computer Coding Club</title>
+
+    
+    
+
+      <!-- SEO: Open Graph / Twitter Card -->
+      <meta property="og:title" content="Building Pulse During My Internship: Designing an Event Ingestion and Analytics Backend That Survives Production | Computer Coding Club" />
+      <meta property="og:description" content="How I designed and shipped Pulse, an in-house engagement and analytics engine at Flabs, and why I picked each piece of the stack over the alternatives." />
+      <meta property="og:url" content="https://cc-club.in/" />
+      <meta property="og:type" content="website" />
+      
+      <meta property="og:image" content="https://cc-club.in/cc-club-thumbnail.webp" />
+      
+
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content="Building Pulse During My Internship: Designing an Event Ingestion and Analytics Backend That Survives Production" />
+      <meta name="twitter:description" content="How I designed and shipped Pulse, an in-house engagement and analytics engine at Flabs, and why I picked each piece of the stack over the alternatives." />
+      
+      
+      
+          
+          
+      
+      
+      <meta name="twitter:site" content="@ccclub_mnnit" />
+      
+      
+      <meta name="twitter:creator" content="@ccclub_mnnit" />
+      
+      
+      <meta name="twitter:image" content="https://cc-club.in/cc-club-thumbnail.webp" />
+      
+
+      <!-- Browser address bar color -->
+      <meta name="theme-color" content="#0f172a">
+
+      <!-- Favicon -->
+      <link rel="icon" type="image/png" href="https://cc-club.in/icons/favicon-96x96.png" sizes="96x96" />
+      <link rel="icon" type="image/svg+xml" href="https://cc-club.in/icons/favicon.svg" />
+      <link rel="shortcut icon" href="https://cc-club.in/icons/favicon.ico" />
+      <link rel="apple-touch-icon" sizes="180x180" href="https://cc-club.in/icons/apple-touch-icon.png" />
+      <link rel="manifest" href="https://cc-club.in/icons/site.webmanifest" />
+
+      <!-- CSS -->
+    <link rel="stylesheet" href="https://cc-club.in/css/site.css">
+    
+    <!-- Preload critical fonts -->
+    <link rel="preload" href="https://cc-club.in/fonts/Pretendard-Regular.woff" as="font" type="font/woff" crossorigin>
+
+    <!-- Defer non-critical scripts -->
+    <script defer src="https://cc-club.in/js/copy_code.js"></script>
+    <script defer src="https://cc-club.in/js/copy_heading_link.js"></script>
+    
+    <!-- Lazy load Mermaid and KaTeX - only when needed -->
+    <script>
+        // Lazy load KaTeX and Mermaid when needed
+        window.addEventListener('DOMContentLoaded', function() {
+            // Check for both KaTeX inline and block elements in one pass
+            var katexInlineElements = document.querySelectorAll('.katex-inline');
+            var katexBlockElements = document.querySelectorAll('.katex-block');
+            var hasKatex = katexInlineElements.length > 0 || katexBlockElements.length > 0;
+            var hasMermaid = document.querySelector('.mermaid');
+            
+            // Load KaTeX if math elements are present
+            if (hasKatex) {
+                // Load KaTeX CSS first
+                var katexCSS = document.createElement('link');
+                katexCSS.rel = 'stylesheet';
+                katexCSS.href = 'https://cc-club.in/css/katex.min.css';
+                document.head.appendChild(katexCSS);
+                
+                // Load KaTeX JS
+                var katexScript = document.createElement('script');
+                katexScript.src = 'https://cc-club.in/js/katex.min.js';
+                katexScript.onload = function() {
+                    // Render inline elements
+                    katexInlineElements.forEach(function(elem) {
+                        var texContent = elem.textContent || elem.innerText;
+                        try {
+                            katex.render(texContent, elem, { 
+                                throwOnError: false,
+                                displayMode: false
+                            });
+                        } catch(e) {
+                            console.error('KaTeX render error:', e);
+                        }
+                    });
+                    
+                    // Render block elements
+                    katexBlockElements.forEach(function(elem) {
+                        var texContent = elem.textContent || elem.innerText;
+                        try {
+                            katex.render(texContent, elem, { 
+                                throwOnError: false,
+                                displayMode: true
+                            });
+                        } catch(e) {
+                            console.error('KaTeX render error:', e);
+                        }
+                    });
+                };
+                document.head.appendChild(katexScript);
+            }
+            
+            // Load Mermaid if diagram elements are present
+            if (hasMermaid) {
+                var mermaidScript = document.createElement('script');
+                mermaidScript.src = 'https://cc-club.in/js/mermaid.min.js';
+                mermaidScript.onload = function() {
+                    // Initialize Mermaid after loading
+                    if (typeof window.initMermaid === 'function') {
+                        window.initMermaid();
+                    }
+                };
+                document.head.appendChild(mermaidScript);
+            }
+        });
+    </script>
+
+    
+    
+
+    <style>
+        /* Desktop Sidebar Animation */
+        @media (min-width: 1024px) {
+            /* Only apply fixed width when drawer is in open mode (sidebar visible) */
+            .lg\:drawer-open #sidebar {
+                width: 17rem; /* w-72 default */
+                transition: width 300ms cubic-bezier(0.4, 0, 0.2, 1), border-width 300ms ease;
+                white-space: nowrap;
+            }
+            
+            .lg\:drawer-open #sidebar.sidebar-closed {
+                width: 0;
+                border-right-width: 0;
+            }
+            
+            /* For overlay mode on desktop (landing page), ensure full width for overlay */
+            .drawer:not(.lg\:drawer-open) #sidebar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+
+<!-- Search Modal -->
+<input type="checkbox" id="search-modal" class="modal-toggle" />
+<div class="modal modal-middle">
+    <div class="modal-box relative max-w-2xl p-0 bg-base-100 shadow-2xl">
+        <label for="search-modal" class="btn btn-sm btn-circle btn-ghost absolute right-4 top-4 z-10">✕</label>
+        <div class="search-container">
+            <!-- Search Input Container -->
+            <div class="search-input-container px-6 pt-6 pb-4 border-b border-base-300/30">
+                <div class="relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="search-icon absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-base-content/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input id="search" type="search" placeholder="Search documentation..." class="search-input w-full pl-12 pr-4 py-3 text-base bg-transparent border-0 focus:outline-none focus:ring-0 text-base-content placeholder:text-base-content/40">
+                </div>
+            </div>
+            <!-- Search Results Container -->
+            <div class="search-results-container px-2 py-2 h-96 overflow-y-auto">
+                <div class="search-results__header px-4 py-2 text-xs text-base-content/60"></div>
+                <ul class="search-results__items space-y-1"></ul>
+            </div>
+            <!-- Search Footer -->
+            <div class="search-footer px-6 py-3 border-t border-base-300/30 flex items-center justify-end gap-4 text-xs text-base-content/50">
+                <div class="flex items-center gap-1">
+                    <kbd class="kbd kbd-xs">↑</kbd>
+                    <kbd class="kbd kbd-xs">↓</kbd>
+                    <span>to navigate</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <kbd class="kbd kbd-xs">↵</kbd>
+                    <span>to select</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <kbd class="kbd kbd-xs">esc</kbd>
+                    <span>to close</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+    
+    
+    
+    <div class="drawer lg:drawer-open">
+        <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+        <div class="drawer-content flex flex-col pt-16">
+            
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="navbar opacity-95 fixed top-0 left-0 right-0 z-50 h-16 border-b border-gray-500/15 backdrop-blur-3xl">
+    <!-- Mobile hamburger (and Desktop on Root Page) -->
+    <div class="flex-none lg:hidden">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                class="inline-block w-5 h-5 stroke-current">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16">
+                </path>
+            </svg>
+        </label>
+    </div>
+    <!-- Desktop sidebar toggle -->
+    
+    <div class="flex-none hidden lg:block">
+        <button id="desktop-sidebar-toggle" class="btn btn-square btn-ghost" aria-label="Toggle sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                class="inline-block w-5 h-5 stroke-current">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16">
+                </path>
+            </svg>
+        </button>
+    </div>
+    
+    <!-- Logo -->
+    <div class="flex-1">
+        <a href="https://cc-club.in"
+            class="btn btn-ghost hover:animate-pulse hover:bg-transparent hover:border-transparent normal-case text-xl logo-link"
+            style="background: linear-gradient(135deg, #9ca3af, #6b7280); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: bold; font-size: 1.5rem;">
+            
+            <img src="https://cc-club.in/images/logo/cclogo.webp" alt="CC Club"
+                class="h-18 w-auto" style="padding: 10px;"  />
+            
+        </a>
+    </div>
+    <!-- Desktop AND Mobile Menu - Theme toggle always visible -->
+    <div class="flex-none flex lg:flex">
+        <ul class="menu menu-horizontal px-1 items-center">
+            <!-- Desktop navigation items (hidden on mobile) -->
+            <div class="hidden lg:flex lg:contents">
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/about">
+                            
+                            <i class="fa-solid fa-circle-info"></i>
+                            About
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/blog">
+                            
+                            <i class="fa-solid fa-blog"></i>
+                            Blog
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/events">
+                            
+                            <i class="fa-solid fa-calendar-days"></i>
+                            Events
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                    <a class="btn btn-ghost hover:no-underline "
+                        href="https://drive.google.com/file/d/1f7eJdgjX0p9CanHlK5bGkmdARIa4ErHZ/view" target="_blank" rel="noopener noreferrer">
+                        
+                            <i class="fa-solid fa-calendar-check"></i>
+                            Calendar
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/projects">
+                            
+                            <i class="fa-solid fa-code-branch"></i>
+                            Projects
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/roadmaps">
+                            
+                            <i class="fa-solid fa-route"></i>
+                            Roadmaps
+                        </a>
+                </li>
+                
+                
+                
+                <li class="dropdown dropdown-end">
+                    <div tabindex="0" role="button" class="btn btn-ghost">
+                        <i class="fa-solid fa-users"></i>
+                        Community
+                        <svg class="inline w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7">
+                            </path>
+                        </svg>
+                    </div>
+                    <ul tabindex="0"
+                        class="dropdown-content menu bg-base-100 border border-gray-500/15 rounded-box z-1 p-2 shadow-sm">
+                        
+                        
+                        <li>
+                            
+                                <a class="btn btn-ghost hover:no-underline "
+                                    href="https://cc-club.in/team">
+                                    
+                                    <i class="fa-solid fa-user-group"></i>
+                                    Current Team
+                                </a>
+                        </li>
+                        
+                    </ul>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/contact">
+                            
+                            <i class="fa-solid fa-envelope"></i>
+                            Contact
+                        </a>
+                </li>
+                
+                
+                
+
+                
+            </div>
+
+            
+            
+            
+            
+            <li class="flex items-center">
+                <label class="swap swap-rotate btn btn-ghost btn-circle">
+                    <input type="checkbox" class="theme-controller" value="cc-dark" aria-labelledby="swap color" />
+                    <svg class="swap-off h-5 w-5 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path
+                            d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Zm0,9A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z" />
+                    </svg>
+                    <svg class="swap-on h-5 w-5 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path
+                            d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z" />
+                    </svg>
+                </label>
+            </li>
+            
+        </ul>
+    </div>
+</div>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const currentPath = window.location.pathname;
+
+        const navLinks = document.querySelectorAll('.navbar a[href]:not(.logo-link)');
+
+        navLinks.forEach(link => {
+            const linkPath = new URL(link.href).pathname;
+            if (link.classList.contains('active-nav')) {
+                return;
+            }
+
+            let isActive = false;
+
+            if (linkPath === '/') {
+                isActive = (currentPath === '/' || currentPath === '');
+            } else {
+                isActive = currentPath.startsWith(linkPath);
+            }
+
+            if (isActive) {
+                link.classList.add('active-nav');
+            } else {
+                link.classList.remove('active-nav');
+            }
+        });
+    });
+</script>
+
+
+
+            
+            
+            
+            
+                
+            
+
+            
+            <div class="p-8 w-full flex justify-center">
+                <div class="w-full max-w-7xl lg:grid lg:grid-cols-[1fr_250px] lg:gap-8">
+                    <main class="prose w-full">
+            
+                        
+    <div class="mb-12 pb-4 border-b border-gray-500/15">
+        <h1 class="flex flex-wrap items-center gap-3">
+            Building Pulse During My Internship: Designing an Event Ingestion and Analytics Backend That Survives Production
+            
+        </h1>
+        <p class="text-gray-500">How I designed and shipped Pulse, an in-house engagement and analytics engine at Flabs, and why I picked each piece of the stack over the alternatives.</p>
+        
+        <div class="flex flex-wrap items-center gap-3 mt-4 text-sm text-base-content/70">
+            
+            <img src="https://ui-avatars.com/api/?name=Ayush +Jadaun&background=random&color=fff&size=64"
+                alt="Ayush Jadaun" class="w-7 h-7 rounded-full">
+            <span>By
+                
+                <a href="https://www.linkedin.com/in/ayush-jadaun-677199311/" target="_blank" rel="noopener noreferrer" class="font-semibold text-base-content hover:underline">Ayush Jadaun</a>
+                
+            </span>
+            
+            
+            <span>•</span>
+            <span>Dec 02, 2026</span>
+            
+            
+        </div>
+        
+    </div>
+    <h2 id="introduction">Introduction</h2>
+<p>In June 2026 I joined Flabs as a backend intern. Flabs builds a CRM used by diagnostic labs across India, and within my first week I was handed a problem that sounded small: replace the third-party widget we used for product announcements.</p>
+<p>It turned into Pulse, a Go service that now serves every announcement, survey, ideas board and roadmap inside the CRM, records every interaction users have with them, and answers analytics queries over that data. A month in, it also became Flabs' live location service, tracking phlebotomists (the staff who collect samples from patients' homes) in real time. That feature plugged into the same foundation without a new service, which ended up being the best argument for how Pulse was built. I designed it, wrote it, load-tested it, deployed it and handled it in production. Over six months it collected more than 600 commits and a fair number of production incidents.</p>
+<p>This post is less about what Pulse does and more about the decisions behind it. For almost every piece of the stack there was an obvious alternative, and I want to walk through why I picked one over the other, and where production proved me right or wrong. If you're heading into your first backend internship, this is the post I wish I'd read before mine.</p>
+<div role="alert" class="alert alert-info alert-soft"><div><p><strong>TL;DR.</strong> Pulse is a modular Go monolith with three stores, each with one job: MongoDB for content, Redis Streams as an ingest buffer, and ClickHouse for analytics. The request path never waits for the database. In load tests it accepted over 80k events/sec at a p99 of about 4ms and drained 40 to 50k events/sec into ClickHouse without losing a single event. The most useful lessons came from production: circuit breakers that tripped on cache misses, approximate counts that made dashboards disagree, and a context cancellation that silently dropped the most important events. Because every module plugs into the same platform layer, Pulse later picked up live location tracking for field staff as just another module.</p>
+</div></div>
+<h2 id="the-problem-we-couldn-t-see-anything">The problem: we couldn't see anything</h2>
+<p>Flabs used <a rel="external" href="https://frill.co">Frill</a> for its changelog, feature-voting board and roadmap. Frill is a solid tool for public changelogs and voting boards. Our problem was that we'd publish an announcement and get back little more than a view count. We couldn't answer:</p>
+<ul>
+<li>who actually watched it (which labs, which users, which roles)</li>
+<li>how long they spent on it, or whether they closed it in two seconds</li>
+<li>which slide of a five-slide carousel lost them</li>
+<li>whether they clicked the call-to-action, tried the feature, or answered the survey afterwards</li>
+</ul>
+<p>We also couldn't target an announcement to "labs on plan X in Maharashtra that use module Y". A third-party widget can't do that because it doesn't know who our labs are. That data lives in our own database.</p>
+<p>So the brief became: build our own engagement engine, with targeting tied to our lab data and analytics deep enough to answer those four questions.</p>
+<h3 id="requirements">Requirements</h3>
+<p>Before writing code I wrote down what "done" meant. Doing this as an intern also made it much easier to agree on scope with my team.</p>
+<p><strong>Functional</strong></p>
+<ul>
+<li>Serve announcements, banners, popups, surveys, an ideas board and a roadmap to an in-app widget.</li>
+<li>Target every piece of content with one shared rule engine (lab, role, region, city, plan, cohort, lab size, modules).</li>
+<li>Record every interaction (impression, slide view, visible dwell time, read completion, CTA click, vote, survey answer) as an immutable event.</li>
+<li>Give the product team an admin dashboard to slice that data.</li>
+</ul>
+<p><strong>Non-functional</strong></p>
+<ul>
+<li>The tracking call must never slow the CRM down. Fire-and-forget, single-digit milliseconds.</li>
+<li>No lost events and no double counting. Browsers retry, and beacons sometimes fire twice.</li>
+<li>Numbers must be exact. If two dashboard panels disagree, nobody trusts either.</li>
+<li>Strict tenant isolation. A lab must never see another lab's data.</li>
+<li>Cheap to run.</li>
+</ul>
+<h2 id="the-architecture">The architecture</h2>
+<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-architecture.png" alt="Pulse architecture: the widget sends content reads and tracking events to a hexagonal Go service, which stores content in MongoDB, buffers events in Redis Streams, batch-inserts them into ClickHouse through a worker pool, and serves the admin dashboard from ClickHouse rollups" /></p>
+<p>There are three paths through the service:</p>
+<ol>
+<li><strong>Content.</strong> The widget asks "what should I see?", Pulse checks the targeting rules and returns matching content from MongoDB.</li>
+<li><strong>Write path.</strong> The widget sends batches of events to <code>POST /pulse/track</code>. Pulse validates them, appends them to a Redis Stream and replies <code>202 Accepted</code>. A background worker moves them into ClickHouse.</li>
+<li><strong>Read path.</strong> The admin dashboard queries analytics, which Pulse answers from ClickHouse, preferring small pre-aggregated tables.</li>
+</ol>
+<p>The rest of the post is the decisions that produced this picture.</p>
+<h2 id="decision-1-build-it-or-buy-something-better">Decision 1: build it, or buy something better?</h2>
+<p>The first question wasn't technical. Before building anything, I had to justify not just buying a better tool.</p>
+<table><thead><tr><th>Option</th><th>What we'd get</th><th>The catch</th></tr></thead><tbody>
+<tr><td>Keep Frill</td><td>Zero effort</td><td>No per-user or per-slide data, no targeting on our lab data</td></tr>
+<tr><td>A product analytics SaaS (Mixpanel, Amplitude)</td><td>Great dashboards</td><td>Analytics only, no content or targeting. Per-event pricing grows with usage, and our user data leaves our servers</td></tr>
+<tr><td>Self-hosted PostHog</td><td>Open source, owns the data</td><td>Another large system to run, and still doesn't do announcements, surveys or targeting</td></tr>
+<tr><td><strong>Build Pulse</strong></td><td>Content, targeting and analytics in one place, joined to our data</td><td>We have to build and run it</td></tr>
+</tbody></table>
+<p>The deciding factor was that the valuable part, joining engagement to our own lab data, is exactly what an external tool can't do. Once that was clear, building was the cheaper option in the long run.</p>
+<h2 id="decision-2-go-not-another-node-service">Decision 2: Go, not another Node service</h2>
+<p>Flabs' main backend is a Node.js monolith, so the default would have been to add Pulse to it, or write a new Node service.</p>
+<table><thead><tr><th>Option</th><th>Pros</th><th>Cons</th></tr></thead><tbody>
+<tr><td>Add to the existing Node monolith</td><td>No new deployment, shared code</td><td>The event firehose would compete for the same event loop as every CRM request. A tracking spike could slow down billing</td></tr>
+<tr><td>New Node service</td><td>Same language as the team</td><td>Single-threaded event loop for a CPU-heavy ingest path, large <code>node_modules</code> image</td></tr>
+<tr><td><strong>New Go service</strong></td><td>Goroutines make a worker pool trivial, one static binary, low memory</td><td>A second language in the company</td></tr>
+</tbody></table>
+<p>Isolation was the main reason. Ingest traffic is bursty by nature, and I didn't want a burst of tracking events to affect the CRM that labs depend on. Go then made the service itself simple: the worker pool is a handful of goroutines, and the whole thing ships as a single distroless binary in a Docker image of about 15MB.</p>
+<h2 id="decision-3-a-modular-monolith-not-microservices">Decision 3: a modular monolith, not microservices</h2>
+<p>Pulse has about a dozen domains: announcements, banners, surveys, ideas, roadmap, popups, targeting, tracking, analytics and a few more. It would have been easy to make each one a microservice.</p>
+<p>I didn't, because we were one team (for most of the project, one person) and microservices mostly solve problems of many teams. Instead, Pulse is one deployable with hard internal boundaries, in the <strong>hexagonal</strong> (ports and adapters) style:</p>
+<ul>
+<li><code>internal/modules/*</code> holds the domain logic, one folder per domain.</li>
+<li><code>internal/platform/*</code> holds the infrastructure: ClickHouse, Mongo, Redis, auth, rate limiting, circuit breakers.</li>
+<li>Domain code never imports a database driver. The tracking pipeline depends on three interfaces (<code>EventStore</code>, <code>Deduper</code>, <code>SegmentResolver</code>), and the adapters implement them.</li>
+</ul>
+<p>The payoff came quickly. Because the pipeline only knows about interfaces, I can test it against in-memory fakes in milliseconds, without Docker or a real database. Every bug fix later in this post came with a test that ran in under a second.</p>
+<h2 id="decision-4-three-databases-each-with-one-job">Decision 4: three databases, each with one job</h2>
+<p>This is the decision I get asked about most. Why three stores instead of one?</p>
+<table><thead><tr><th>Store</th><th>Job</th><th>Why this one</th></tr></thead><tbody>
+<tr><td>MongoDB</td><td>Content and targeting rules</td><td>Content has nested, changing shapes (carousels, A/B variants, survey questions). The CRM already uses it, so Pulse can read real lab data for targeting</td></tr>
+<tr><td>Redis Streams</td><td>Ingest buffer, dedup keys, caches</td><td>Sub-millisecond appends and consumer groups with acknowledgements</td></tr>
+<tr><td>ClickHouse</td><td>Analytics</td><td>Columnar storage for an append-only firehose, and materialized views that pre-aggregate on insert</td></tr>
+</tbody></table>
+<p>And the alternatives I turned down:</p>
+<p><strong>"Just use MongoDB for everything."</strong> Mongo is great for documents, but counting distinct users across hundreds of millions of events with <code>$group</code> is slow and expensive. Analytics wants a columnar store.</p>
+<p><strong>"Use Postgres with TimescaleDB."</strong> Honestly, this would have worked at our current volume. ClickHouse won on two points: its <code>AggregatingMergeTree</code> engine makes rollup tables almost free, and it compresses event data extremely well, which keeps storage cheap as data grows.</p>
+<p><strong>"Put Kafka in front."</strong> Kafka is the textbook answer for event ingestion. At our scale it would have been a large system to run for a workload Redis Streams handles fine. Redis Streams gives the same core features I needed (a durable buffer, consumer groups, acknowledgements), and we already ran Redis. If we outgrow it, the buffer is behind an interface, so swapping it touches one adapter.</p>
+<p><strong>"Write straight into ClickHouse from the request."</strong> This is the one that looks simplest and is the most wrong, which brings us to the write path.</p>
+<h2 id="decision-5-the-request-never-waits-for-the-database">Decision 5: the request never waits for the database</h2>
+<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-write-path.png" alt="The write path: the handler validates, enriches, appends to a Redis Stream and answers 202 in milliseconds; after that, a worker pool dedups each batch in one round-trip and inserts it into ClickHouse, acknowledging the stream once stored" /></p>
+<p>When the widget sends events, the handler does four quick things: validate, attach the lab's segment (from a cache), append to a Redis Stream, and reply <code>202 Accepted</code>. The client is done at that point. A worker pool reads from the stream in batches, removes duplicates, inserts into ClickHouse and acknowledges the stream.</p>
+<p>Why not insert directly?</p>
+<ol>
+<li><strong>Latency and coupling.</strong> If ClickHouse is slow or down, a direct insert makes the CRM slow or broken. With a buffer, ClickHouse could be down for ten minutes and users would never notice.</li>
+<li><strong>ClickHouse hates small inserts.</strong> Every insert creates a "part" on disk, and thousands of tiny inserts lead to <code>Too many parts</code> errors. (<a rel="external" href="https://blog.zepto.com/clickhouse-ingestion-at-scale-an-open-source-zepto-engineering-story-7f57309e2175">Zepto's engineering team wrote a good post about hitting exactly this</a>.) Our worker always inserts hundreds of events at a time, so the buffer doubles as the batching layer.</li>
+</ol>
+<p>Duplicates are handled twice: a Redis check on each event ID catches retries, and the ClickHouse table uses <code>ReplacingMergeTree</code> keyed on the ID as a backstop. In load testing I sent the same event ID in every single batch, thousands of times, and ClickHouse ended up with exactly one row for it.</p>
+<h3 id="the-first-bottleneck-500-round-trips-to-say-no">The first bottleneck: 500 round-trips to say "no"</h3>
+<p>The first version of the worker drained only about 10k events/sec. Profiling showed that the duplicate check made one Redis call per event, so a 500-event batch meant 500 network round-trips before any insert.</p>
+<p>I changed the interface so <code>Deduper.Seen</code> takes the whole batch and checks it in one <code>MGET</code>. That one change took drain throughput from about 10k to 40 to 50k events/sec.</p>
+<div role="alert" class="alert alert-warning alert-soft"><div><p><strong>Gotcha: CROSSSLOT.</strong> Months later, on Redis <em>Cluster</em>, multi-key commands started failing with <code>CROSSSLOT</code>. In Cluster mode, keys are spread across slots, and one <code>MGET</code> can't touch keys in different slots. I switched to pipelined single-key <code>GET</code>s, which still cost one network round-trip. If you develop on single-node Redis and deploy to a cluster, run your tests against a cluster too.</p>
+</div></div>
+<h3 id="load-test-results">Load-test results</h3>
+<p>All of this ran on one laptop with the load generator (<a rel="external" href="https://k6.io">k6</a>) on the same machine, so the top rows partly measure the laptop giving up.</p>
+<table><thead><tr><th style="text-align: right">Target rate</th><th style="text-align: right">p95 latency</th><th style="text-align: center">Errors</th><th style="text-align: center">Worker keeps up?</th></tr></thead><tbody>
+<tr><td style="text-align: right">10,000/sec</td><td style="text-align: right">1.28ms</td><td style="text-align: center">0%</td><td style="text-align: center">Yes</td></tr>
+<tr><td style="text-align: right">40,000/sec</td><td style="text-align: right">2.89ms</td><td style="text-align: center">0%</td><td style="text-align: center">Yes</td></tr>
+<tr><td style="text-align: right">60,000/sec</td><td style="text-align: right">3.33ms</td><td style="text-align: center">0%</td><td style="text-align: center">Small lag, recovers</td></tr>
+<tr><td style="text-align: right">80,000/sec</td><td style="text-align: right">4.24ms</td><td style="text-align: center">0%</td><td style="text-align: center">No, lag grows</td></tr>
+</tbody></table>
+<p>The number I care about more: at 60k/sec the worker fell behind, the buffer held the overflow, and all 882,001 events still landed in ClickHouse. Our production target was 1 to 2k/sec, so a single instance has 20 to 50x headroom.</p>
+<h3 id="when-one-bad-event-killed-a-whole-batch">When one bad event killed a whole batch</h3>
+<p>In July, slide engagement numbers looked suspiciously low. The widget had started sending a new <code>media_zoom</code> event that the server didn't know about, so validation rejected the request with a <code>400</code>.</p>
+<p>On the server, that looked correct. But the widget's SDK treats any <code>4xx</code> as "don't retry", so every batch containing one zoom event lost all of its events, including impressions, reads and clicks.</p>
+<p>I changed the rule: invalid events are skipped and counted in the response, and valid ones go through. Only a batch where everything is invalid gets a <code>400</code>. At a fire-and-forget boundary nobody is reading your error responses, so strict validation that throws away good data does more harm than the bad event.</p>
+<h2 id="decision-6-exact-numbers-made-fast-with-rollups">Decision 6: exact numbers, made fast with rollups</h2>
+<h3 id="rollups-instead-of-a-cache">Rollups instead of a cache</h3>
+<p>Scanning raw events for every dashboard load gets expensive. The usual fix is a cache, but caches go stale and need invalidating. ClickHouse offers something better: <strong>materialized views</strong> that act as insert triggers. Every batch written to the raw <code>engagement_events</code> table is also aggregated into small daily rollup tables.</p>
+<pre class="giallo" style="color: #BFBDB6; background-color: #0D1017;" ><code data-lang="sql"><span class="giallo-l"><span style="color: #FF8F40;">CREATE TABLE</span><span style="color: #FFB454;"> rollup_entity_action_daily</span><span> (</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">    day         Date</span><span>,</span></span>
+<span class="giallo-l"><span>    entity_type LowCardinality(String),</span></span>
+<span class="giallo-l"><span>    entity_id   String,</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">    action</span><span>      LowCardinality(String),</span></span>
+<span class="giallo-l"><span>    events      SimpleAggregateFunction(sum, UInt64),</span></span>
+<span class="giallo-l"><span>    users       AggregateFunction(uniq, String)</span></span>
+<span class="giallo-l"><span>) ENGINE </span><span style="color: #F29668;">=</span><span> AggregatingMergeTree()</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">PARTITION BY</span><span> toYYYYMM(</span><span style="color: #FF8F40;">day</span><span>)</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">ORDER BY</span><span> (entity_type, entity_id, </span><span style="color: #FF8F40;">action</span><span>, </span><span style="color: #FF8F40;">day</span><span>);</span></span></code></pre>
+<p>Dashboards read kilobytes instead of gigabytes, and the rollup is never stale because it updates on insert. The query layer picks automatically: if a report only uses columns the rollup has, it reads the rollup, otherwise it falls back to raw events. When one breakdown report was averaging 1.8 seconds, adding a finer-grained rollup fixed it without any caching.</p>
+<h3 id="the-day-four-panels-disagreed">The day four panels disagreed</h3>
+<p>One announcement showed 3,795, 3,806, 3,809 and 3,821 users in four panels sitting side by side.</p>
+<p>Each number was a fair estimate. ClickHouse's <code>uniq()</code> uses HyperLogLog, which is fast but approximate (about 1 to 2% error), and each panel computed its own estimate. Percentiles had the same issue with <code>quantile()</code>.</p>
+<table><thead><tr><th>Option</th><th>Speed</th><th>Problem</th></tr></thead><tbody>
+<tr><td>Keep <code>uniq()</code> / <code>quantile()</code></td><td>Fastest</td><td>Panels disagree, people stop trusting the dashboard</td></tr>
+<tr><td>Cache one number and reuse it</td><td>Fast</td><td>Hides the problem, still approximate</td></tr>
+<tr><td><strong><code>uniqExact()</code> / <code>quantileExact()</code></strong></td><td>Slower per query</td><td>Every panel agrees to the person</td></tr>
+</tbody></table>
+<p>I went exact everywhere. The extra cost is small at our scale, and the heaviest panels read from rollups anyway. For a product team deciding whether an announcement worked, a dashboard that's a second slower beats one that gives four answers.</p>
+<div role="alert" class="alert alert-warning alert-soft"><div><p><strong>Gotcha: return types.</strong> <code>quantile()</code> always returns <code>Float64</code>, but <code>quantileExact()</code> on an integer column returns an integer. Our Go code expected <code>Float64</code>, so the commit that made percentiles exact broke every percentile chart until I wrapped each call in <code>toFloat64()</code>. Changing one SQL function can still change what your client receives.</p>
+</div></div>
+<h3 id="sql-injection-by-design-not-by-luck">SQL injection by design, not by luck</h3>
+<p>Admins can group and filter by any dimension from the dashboard, which is a classic SQL-injection risk. Pulse never puts a user-supplied column name into SQL. Every dimension is looked up in an allow-list map, and anything not in the map is rejected, so a request can only ever reach a column that exists. Values always go in as bound parameters.</p>
+<h2 id="decision-7-circuit-breakers-and-what-counts-as-a-failure">Decision 7: circuit breakers, and what counts as a failure</h2>
+<p>Every call to ClickHouse, Mongo and Redis goes through a circuit breaker. If a database starts failing, the breaker "opens" after five failures in a row and fails fast for 30 seconds instead of piling more load onto it. That's the textbook idea. Production then taught me that the hard part is deciding what counts as a failure.</p>
+<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-breaker.png" alt="Pulse&#39;s breaker classifier sorts errors into failure (timeouts, refused connections), success (cache misses, no documents) and excluded (cancelled or timed-out callers); before the fix only 149 of 60,000 events landed on a cold cache, after it all 60,000 did, and jittered open timeouts stop every task retrying the database at once" /></p>
+<h3 id="a-cache-miss-is-not-an-outage">A cache miss is not an outage</h3>
+<p>While load-testing the email tracking endpoints at 2k events/sec, 99.75% of events disappeared, while the endpoints kept returning success.</p>
+<p>The Redis breaker counted <em>every</em> error as a failure, including <code>redis.Nil</code>, which only means "key not found". A cold cache produced five misses in a row, the breaker opened, and for 30 seconds every Redis call failed, including the one that saves the event. Only 149 of 60,000 events landed. After treating a cache miss as a success, all 60,000 did. Mongo's "no documents found" error got the same fix later.</p>
+<h3 id="a-cancelled-request-says-nothing-about-the-database">A cancelled request says nothing about the database</h3>
+<p>On July 17 we had a real incident. A burst of cancelled requests (users navigating away, upstream timeouts) tripped both the Mongo and ClickHouse breakers while both databases were healthy.</p>
+<p>The obvious fix is to treat cancellation as a success. That's wrong: a success <em>resets</em> the failure count, so during a real outage, when callers also time out, the breaker might never open. The correct answer is a third category, <strong>excluded</strong>, which counts as neither.</p>
+<pre class="giallo" style="color: #BFBDB6; background-color: #0D1017;" ><code data-lang="go"><span class="giallo-l"><span style="color: #5A6673;font-style: italic;">// Caller-side cancellation says nothing about the dependency&#39;s health.</span></span>
+<span class="giallo-l"><span style="color: #5A6673;font-style: italic;">// Treating it as success would reset the streak and could stop the</span></span>
+<span class="giallo-l"><span style="color: #5A6673;font-style: italic;">// breaker from ever opening during a real outage.</span></span>
+<span class="giallo-l"><span>IsExcluded:</span><span style="color: #FF8F40;"> func</span><span>(</span><span style="color: #D2A6FF;">err</span><span style="color: #39BAE6;"> error</span><span>)</span><span style="color: #39BAE6;"> bool</span><span> {</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">    return</span><span> errors.</span><span style="color: #FFB454;">Is</span><span>(err, context.Canceled)</span><span style="color: #F29668;"> ||</span></span>
+<span class="giallo-l"><span>           errors.</span><span style="color: #FFB454;">Is</span><span>(err, context.DeadlineExceeded)</span></span>
+<span class="giallo-l"><span>},</span></span></code></pre><h3 id="everyone-retrying-at-once">Everyone retrying at once</h3>
+<p>The same incident had a second part. Each server instance has its own breakers, and when they all opened together with the same 30-second timeout, they all retried the database at the same moment. That burst set off MongoDB Atlas's own rate limiting. Adding up to 20% random jitter to each breaker's timeout spread the retries out.</p>
+<h3 id="the-write-that-depended-on-a-disconnected-client">The write that depended on a disconnected client</h3>
+<p>In October I found 161 batches of events dropped over two days, each logged as <code>context canceled</code>. The widget sends its last events when a page closes, using a beacon that disconnects immediately. Our handler tied the Redis write to the request's context, so when the client disconnected, the write was cancelled too.</p>
+<p>Those were exactly the end-of-session events (read completion, where users dropped off) that our analytics depend on most. The fix is one line from Go 1.21:</p>
+<pre class="giallo" style="color: #BFBDB6; background-color: #0D1017;" ><code data-lang="go"><span class="giallo-l"><span style="color: #5A6673;font-style: italic;">// Keep request values like the request ID, but drop the cancellation.</span></span>
+<span class="giallo-l"><span>publishCtx, cancel</span><span style="color: #F29668;"> :=</span><span> context.</span><span style="color: #FFB454;">WithTimeout</span><span>(</span></span>
+<span class="giallo-l"><span>    context.</span><span style="color: #FFB454;">WithoutCancel</span><span>(r.</span><span style="color: #FFB454;">Context</span><span>()), publishTimeout)</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">defer</span><span style="color: #FFB454;"> cancel</span><span>()</span></span></code></pre>
+<p>Once you've told a client <code>202 Accepted</code>, the work you promised shouldn't depend on whether the client is still connected.</p>
+<h2 id="decision-8-treat-the-widget-as-untrusted">Decision 8: treat the widget as untrusted</h2>
+<p>In August I spent time attacking my own service, trying to break tenant isolation and auth. Two findings stuck with me:</p>
+<ul>
+<li><strong>Over-sharing in responses.</strong> The widget feeds were returning entire internal documents, including targeting rules and internal IDs, to every lab user's browser. Each type now has a <code>ForWidget()</code> method that builds a new struct from an explicit list of allowed fields, so any field added later stays private by default.</li>
+<li><strong>Tests that skipped the real thing.</strong> For one user role, the auth layer resolved identity from the wrong token claim, which widened what that user could see. The unit tests injected identities directly and never parsed a real token, so they missed it. Now every role has a test that starts from a real JWT.</li>
+</ul>
+<p>Non-admin analytics requests are also forced to the caller's own lab in a single helper, so no individual report can forget to apply it.</p>
+<h2 id="decision-9-make-new-features-plug-into-the-same-spine">Decision 9: make new features plug into the same spine</h2>
+<p>The real test of the architecture came in July, when Flabs needed something that had nothing to do with announcements: live location tracking for phlebotomists. Ops wanted to see where every on-duty phlebotomist was, and patients wanted a delivery-app style "your phlebotomist is 10 minutes away" view for their booking.</p>
+<table><thead><tr><th>Option</th><th>Pros</th><th>Cons</th></tr></thead><tbody>
+<tr><td>Build it inside the Node monolith</td><td>Booking data is right there</td><td>GPS pings every 30 seconds from every phone is exactly the kind of firehose I kept out of the CRM in Decision 2</td></tr>
+<tr><td>A brand-new location microservice</td><td>Clean separation</td><td>A second copy of auth, Redis and ClickHouse clients, circuit breakers, workers, migrations, deployment and monitoring</td></tr>
+<tr><td><strong>A new module inside Pulse</strong></td><td>Reuses all of that on day one</td><td>Pulse's scope grows beyond "engagement"</td></tr>
+</tbody></table>
+<p>I added it as a module, and this is where the hexagonal layout paid off. A Pulse module is a folder in <code>internal/modules/</code> with its own domain types, its own interfaces, and adapters that sit on the shared platform clients. Adding one means writing that folder and wiring it up in <code>main.go</code>. Everything else already exists:</p>
+<table><thead><tr><th>Already in the platform</th><th>How location used it</th></tr></thead><tbody>
+<tr><td>Redis Streams + worker pattern</td><td>GPS pings follow the same accept-fast path as engagement events: append to a stream, return, and a worker batches them into a ClickHouse <code>location_pings</code> table</td></tr>
+<tr><td>ClickHouse with embedded migrations</td><td>Historical ride paths are plain time-range queries</td></tr>
+<tr><td>Circuit breakers and retries</td><td>Every new Redis, Mongo and ClickHouse call was protected from the first commit, including all the lessons from Decision 7</td></tr>
+<tr><td>JWT auth, lab scoping, rate limiting</td><td>The admin map reused the existing admin auth and per-lab scoping</td></tr>
+</tbody></table>
+<p>The module only had to bring what was actually new about location:</p>
+<ul>
+<li><strong>One stream per duty, rides are time slices.</strong> A phlebotomist can have several overlapping bookings ("rides") during one shift ("duty"), but they're only ever in one place. So there's a single location stream per duty, and a ride's path is just the slice of that stream between the ride's start and end times. Overlapping rides cost nothing extra: no per-ride writes, and the app never has to report which ride it's on.</li>
+<li><strong>Redis GEO and sorted sets for the live view</strong>, with ClickHouse for history. The same endpoint reads from Redis while a ride is live and from ClickHouse once it's finished.</li>
+<li><strong>Scoped, signed tokens.</strong> The phone gets a token that can only write pings for its own duty, and a patient gets one that can only read their own booking.</li>
+</ul>
+<p>Location also brought its own production lessons. Its Redis Lua scripts touch several keys at once, which hit the same <code>CROSSSLOT</code> error on Redis Cluster, so all location keys share a hash tag that puts them on one slot. And phones have unreliable clocks, so a ping's stored time comes from the server's clock. The phone's timestamp is only used to order and slice pings, never stored as the truth.</p>
+<p>The location module grew to about 50 commits. Building the feature never required changing the announcements, surveys or analytics code; the only commits that touched both were service-wide passes like better error logging and a performance sweep. That's what I'd point to if someone asked whether the up-front structure was worth it.</p>
+<h2 id="what-i-would-tell-myself-before-june">What I would tell myself before June</h2>
+<p>If I could send a note back to myself before the first commit, it would say this:</p>
+<ol>
+<li><strong>Write the requirements before the code.</strong> Writing "no double counting" and "exact numbers" down on day one decided half of my later technical choices for me, and made it easy to explain those choices to my team.</li>
+<li><strong>For every choice, name the alternative you rejected and why.</strong> "We used ClickHouse" means little. "We used ClickHouse over Postgres because of rollups and compression, and Postgres would have been fine at our scale" shows you actually thought about it.</li>
+<li><strong>Separate accepting work from doing it.</strong> A buffer between "accepted" and "stored" turned every database incident into something users never saw.</li>
+<li><strong>Defaults are written for the average case, not yours.</strong> The circuit breaker library's default treated cache misses as outages. Read what your libraries do by default.</li>
+<li><strong>Structure pays off on the second feature, not the first.</strong> Ports and adapters felt like overhead in week one. In week four, a completely different product (live location) dropped in as a module without touching the existing code.</li>
+<li><strong>Test against what you deploy.</strong> Single-node Redis hid the cluster bug, and fake identities hid an auth bug. Realistic tests are cheaper than incidents.</li>
+<li><strong>Production is the real teacher.</strong> Almost every interesting section of this post is a bug. Being honest about them, and fixing them at the root, taught me more than getting things right the first time would have.</li>
+</ol>
+<h2 id="conclusion">Conclusion</h2>
+<p>Pulse started as "replace a widget" and became a platform that ingests tens of thousands of events per second, answers exact analytics questions, tracks field staff live on a map, and keeps working when its databases don't. The architecture fits on one diagram, but every box on it is there because of a trade-off, and many of those trade-offs were tested by production within weeks.</p>
+<p>If you're interning soon: ask for ownership of something real, write down why you chose each piece, and pay close attention when it breaks. That's where most of the learning is.</p>
+<p><em>Questions or feedback? Find me on <a rel="external" href="https://www.linkedin.com/in/ayush-jadaun-677199311/">LinkedIn</a> or <a rel="external" href="https://github.com/ayush-jadaun">GitHub</a>.</em></p>
+
+
+    
+    
+    <div class="mt-8 pt-6 border-t border-gray-500/15 space-y-2 text-sm">
+        
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="tooltip" data-tip="Categories">
+                <svg class="w-4 h-4 text-base-content/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5a2 2 0 012-2h4a2 2 0 012 2v2H8V5z"></path>
+                </svg>
+            </div>
+            
+            <a href="https://cc-club.in/categories/tech/"
+               class="inline-flex items-center badge badge-dash border-gray-500/30 text-xs hover:border-gray-500/70 transition-colors">
+                tech
+            </a>
+            
+        </div>
+        
+
+        
+        <div class="flex flex-wrap items-center gap-2 mt-2">
+            <div class="tooltip" data-tip="Tags">
+                <svg class="w-4 h-4 text-base-content/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+                </svg>
+            </div>
+            
+            <a href="https://cc-club.in/tags/system-design/"
+               class="inline-flex items-center badge badge-dash text-xs border-gray-500/30 hover:border-gray-500/70 transition-colors">
+                system-design
+            </a>
+            
+            <a href="https://cc-club.in/tags/golang/"
+               class="inline-flex items-center badge badge-dash text-xs border-gray-500/30 hover:border-gray-500/70 transition-colors">
+                golang
+            </a>
+            
+            <a href="https://cc-club.in/tags/clickhouse/"
+               class="inline-flex items-center badge badge-dash text-xs border-gray-500/30 hover:border-gray-500/70 transition-colors">
+                clickhouse
+            </a>
+            
+            <a href="https://cc-club.in/tags/redis/"
+               class="inline-flex items-center badge badge-dash text-xs border-gray-500/30 hover:border-gray-500/70 transition-colors">
+                redis
+            </a>
+            
+            <a href="https://cc-club.in/tags/internship/"
+               class="inline-flex items-center badge badge-dash text-xs border-gray-500/30 hover:border-gray-500/70 transition-colors">
+                internship
+            </a>
+            
+        </div>
+        
+    </div>
+    
+
+    
+    <div class="mt-8 pt-6 border-t border-gray-500/15">
+        <div class="flex flex-wrap items-center gap-4">
+            <a href="https://github.com/CC-MNNIT/cc-website/edit/main//content/blog/2026/2026-12-02-pulse-engagement-engine.md" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm text-base-content/60 hover:text-base-content transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+                <span>Edit this page</span>
+            </a>
+            
+            
+            
+                
+                
+            
+            
+            <button onclick="navigator.clipboard.writeText(window.location.href).then(() => { this.innerHTML = this.innerHTML.replace('Copy URL', 'Copied!'); setTimeout(() => { this.innerHTML = this.innerHTML.replace('Copied!', 'Copy URL'); }, 2000); }).catch(() => { console.error('Failed to copy URL'); })" class="inline-flex items-center gap-2 text-sm text-base-content/60 hover:text-base-content transition-colors cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                </svg>
+                <span>Copy URL</span>
+            </button>
+            
+            
+            <a href="https://twitter.com/intent/tweet?url=https%3A//cc-club.in/blog/2026/pulse-engagement-engine/&text=Building%20Pulse%20During%20My%20Internship%3A%20Designing%20an%20Event%20Ingestion%20and%20Analytics%20Backend%20That%20Survives%20Production" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm text-base-content/60 hover:text-base-content transition-colors">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                </svg>
+                <span>Share on X</span>
+            </a>
+            
+        </div>
+    </div>
+    
+
+
+                        
+
+
+
+                        <nav class="mt-12 pt-8 border-t border-gray-500/15">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="prev-nav-item">
+                                    
+    
+        
+        <a class="nav-button nav-button-prev group" href="https://cc-club.in/blog/">
+            <div class="nav-button-content">
+                <div class="nav-button-direction">
+                    <svg class="w-5 h-5 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    <span class="nav-button-label">Back to</span>
+                </div>
+                <div class="nav-button-title">Blog</div>
+            </div>
+        </a>
+    
+
+                                </div>
+                                <div class="next-nav-item">
+                                    
+    
+        <a class="nav-button nav-button-next group" href="https://cc-club.in/blog/2026/java-spring-boot-roadmap/">
+            <div class="nav-button-content">
+                <div class="nav-button-direction">
+                    <span class="nav-button-label">Next</span>
+                    <svg class="w-5 h-5 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </div>
+                <div class="nav-button-title">Java &amp; Spring Boot Roadmap: From Fundamentals to Production Backends</div>
+            </div>
+        </a>
+    
+
+                                </div>
+                            </div>
+                        </nav>
+                    </main>
+            
+
+                    
+                        
+
+<div class="hidden lg:block" >
+    <div class="sticky top-20 px-4 py-2 border-l border-gray-500/15">
+        <h4 class="text-lg font-bold mb-1">ON THIS PAGE</h4>
+            <ul class="menu menu-sm toc-menu">
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#introduction" class="toc-link">Introduction</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" >
+                        <summary>
+                            <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#the-problem-we-couldn-t-see-anything" class="toc-link">The problem: we couldn&#39;t see anything</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#requirements" class="toc-link">Requirements</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#the-architecture" class="toc-link">The architecture</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-1-build-it-or-buy-something-better" class="toc-link">Decision 1: build it, or buy something better?</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-2-go-not-another-node-service" class="toc-link">Decision 2: Go, not another Node service</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-3-a-modular-monolith-not-microservices" class="toc-link">Decision 3: a modular monolith, not microservices</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-4-three-databases-each-with-one-job" class="toc-link">Decision 4: three databases, each with one job</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" >
+                        <summary>
+                            <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-5-the-request-never-waits-for-the-database" class="toc-link">Decision 5: the request never waits for the database</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#the-first-bottleneck-500-round-trips-to-say-no" class="toc-link">The first bottleneck: 500 round-trips to say &quot;no&quot;</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#load-test-results" class="toc-link">Load-test results</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#when-one-bad-event-killed-a-whole-batch" class="toc-link">When one bad event killed a whole batch</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" >
+                        <summary>
+                            <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-6-exact-numbers-made-fast-with-rollups" class="toc-link">Decision 6: exact numbers, made fast with rollups</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#rollups-instead-of-a-cache" class="toc-link">Rollups instead of a cache</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#the-day-four-panels-disagreed" class="toc-link">The day four panels disagreed</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#sql-injection-by-design-not-by-luck" class="toc-link">SQL injection by design, not by luck</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" >
+                        <summary>
+                            <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-7-circuit-breakers-and-what-counts-as-a-failure" class="toc-link">Decision 7: circuit breakers, and what counts as a failure</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#a-cache-miss-is-not-an-outage" class="toc-link">A cache miss is not an outage</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#a-cancelled-request-says-nothing-about-the-database" class="toc-link">A cancelled request says nothing about the database</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#everyone-retrying-at-once" class="toc-link">Everyone retrying at once</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#the-write-that-depended-on-a-disconnected-client" class="toc-link">The write that depended on a disconnected client</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-8-treat-the-widget-as-untrusted" class="toc-link">Decision 8: treat the widget as untrusted</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#decision-9-make-new-features-plug-into-the-same-spine" class="toc-link">Decision 9: make new features plug into the same spine</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#what-i-would-tell-myself-before-june" class="toc-link">What I would tell myself before June</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/blog/2026/pulse-engagement-engine/#conclusion" class="toc-link">Conclusion</a>
+                    
+                </li>
+            
+            </ul>
+    </div>
+</div>
+
+
+                    
+                    
+                </div>
+            
+            </div>
+
+            <script>
+              // Determine theme: localStorage > extra.default_colorset > cc-dark
+              // Expose theme config for global use (e.g., js/theme.js)
+              
+              
+              
+                  
+                  
+                  
+                  
+              
+              window.defaultColorset = "dark";
+              window.darkBrightness = "normal";
+              window.lightBrightness = "normal";
+              window.themeMap = { "dark": "cc-dark", "light": "cc-light" };
+              window.fallbackTheme = window.themeMap[window.defaultColorset] || "cc-dark";
+
+              // Theme mapping - user-facing names are the theme identifiers
+              var themeMapping = { "cc-dark": "cc-dark", "cc-light": "cc-light" };
+              var currentUserTheme = localStorage.getItem('theme') || window.fallbackTheme;
+              var actualTheme = themeMapping[currentUserTheme] || currentUserTheme;
+
+              // Initialize and render Mermaid diagrams dynamically with the active theme
+              var isRenderingMermaid = false;
+              var pendingMermaidTheme = null;
+
+              window.renderMermaidDiagrams = async function(theme) {
+                if (typeof mermaid === 'undefined') {
+                  return;
+                }
+
+                var activeTheme = theme || localStorage.getItem('theme') || window.fallbackTheme || 'cc-dark';
+
+                if (isRenderingMermaid) {
+                  pendingMermaidTheme = activeTheme;
+                  return;
+                }
+
+                isRenderingMermaid = true;
+
+                try {
+                  var isLight = (activeTheme === 'cc-light' || activeTheme === 'light');
+                  var mermaidTheme = isLight ? 'default' : 'dark';
+
+                  var mermaidElements = document.querySelectorAll('.mermaid');
+                  if (mermaidElements.length === 0) {
+                    isRenderingMermaid = false;
+                    return;
+                  }
+
+                  // 1. Cache raw diagram text before initial render
+                  mermaidElements.forEach(function(elem) {
+                    if (!elem.getAttribute('data-mermaid-src')) {
+                      elem.setAttribute('data-mermaid-src', elem.textContent.trim());
+                    }
+                  });
+
+                  // 2. Re-initialize Mermaid config with the new theme
+                  mermaid.initialize({
+                    startOnLoad: false,
+                    theme: mermaidTheme,
+                    securityLevel: 'loose',
+                    fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+                    flowchart: {
+                      htmlLabels: true,
+                      useMaxWidth: true,
+                      curve: 'basis',
+                      wrappingWidth: 260,
+                      diagramPadding: 28,
+                      // Keep subgraph titles from overlapping node shapes
+                      subGraphTitleMargin: { top: 10, bottom: 6 }
+                    }
+                  });
+
+                  // 3. Restore original diagram code and reset data-processed flag
+                  mermaidElements.forEach(function(elem) {
+                    var src = elem.getAttribute('data-mermaid-src');
+                    if (src) {
+                      elem.textContent = src;
+                      elem.removeAttribute('data-processed');
+                    }
+                  });
+
+                  // 3.5 Wait for web fonts before measuring: if Mermaid measures
+                  // label text with fallback font metrics and then paints with the
+                  // loaded Inter font, labels overflow their shapes.
+                  try {
+                    await Promise.all([
+                      document.fonts.load('400 16px Inter'),
+                      document.fonts.load('600 16px Inter'),
+                      document.fonts.load('700 16px Inter'),
+                    ]);
+                    await document.fonts.ready;
+                  } catch (fontError) {
+                    // Font loading API unavailable — render with fallback metrics
+                  }
+
+                  // 4. Re-run Mermaid to generate fresh SVGs for the active theme
+                  await mermaid.run({
+                    nodes: mermaidElements
+                  });
+                } catch (e) {
+                  console.error('Error rendering Mermaid diagram:', e);
+                } finally {
+                  isRenderingMermaid = false;
+                  if (pendingMermaidTheme !== null) {
+                    var nextTheme = pendingMermaidTheme;
+                    pendingMermaidTheme = null;
+                    window.renderMermaidDiagrams(nextTheme);
+                  }
+                }
+              };
+
+              window.initMermaid = function() {
+                var currentTheme = localStorage.getItem('theme') || window.fallbackTheme || 'cc-dark';
+                var runInitial = function() {
+                  window.renderMermaidDiagrams(currentTheme);
+                };
+
+                if (document.readyState === 'loading') {
+                  document.addEventListener('DOMContentLoaded', runInitial);
+                } else {
+                  runInitial();
+                }
+              };
+
+              // Auto-initialize if Mermaid is already loaded
+              if (typeof mermaid !== 'undefined') {
+                window.initMermaid();
+              }
+            </script>
+
+            
+<footer class="site-footer">
+    <!-- Main footer content -->
+    <div class="w-full py-16 px-6">
+        <div class="max-w-7xl mx-auto">
+            <!-- Footer grid -->
+            <div class="footer-content">
+                
+                <!-- Column 1: About/Logo -->
+                <div class="footer-col space-y-4">
+                    <div class="footer-logo-container">
+                        
+                        <img src="https://cc-club.in/images/logo/cclogo.webp" alt="Logo" class="footer-logo">
+                        
+                        <h3>
+                            CC Club MNNIT
+                        </h3>
+                    </div>
+                    <p>
+                        Our mission since 2010 at MNNIT is to develop in you a passion for problem-solving, critical thinking, innovation and computer science. We strive to achieve this goal through means of events, classes and industry connects.
+                    </p>
+                </div>
+
+                <!-- Column 2: Quick Links -->
+                <div class="footer-col space-y-4">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        
+                            
+                            <li>
+                                <a href="team">
+                                    Our Team
+                                </a>
+                            </li>
+                            
+                            <li>
+                                <a href="blog">
+                                    Blogs
+                                </a>
+                            </li>
+                            
+                            <li>
+                                <a href="projects">
+                                    Projects
+                                </a>
+                            </li>
+                            
+                        
+                    </ul>
+                </div>
+
+                <!-- Column 3: Contact -->
+                <div class="footer-col space-y-4">
+                    <h4>Contact</h4>
+                    <div class="space-y-3">
+                        
+                        <p>
+                            <i class="fas fa-envelope"></i>
+                            computer.club@mnnit.ac.in
+                        </p>
+                        
+                        
+                        <p>
+                            <i class="fas fa-map-marker-alt"></i>
+                            MNNIT Allahabad, Prayagraj, UP - 211004
+                        </p>
+                        
+                    </div>
+                </div>
+
+                <!-- Column 4: Social Links -->
+                <div class="footer-col space-y-4">
+                    <h4>Follow Us</h4>
+                    <div class="social-links">
+                        
+                            
+                            
+                            <a href="https://www.instagram.com/cc.club.mnnit/" aria-label="Instagram">
+                                <i class="fab fa-instagram"></i>
+                            </a>
+                            
+                            
+                            
+                            <a href="https://www.linkedin.com/company/computer-coding-club-mnnit/" aria-label="LinkedIn">
+                                <i class="fab fa-linkedin"></i>
+                            </a>
+                            
+                            
+                            <a href="https://github.com/CC-MNNIT" aria-label="GitHub">
+                                <i class="fab fa-github"></i>
+                            </a>
+                            
+                            
+                            <a href="https://discord.gg/EDv6fM5yUm" aria-label="Discord">
+                                <i class="fab fa-discord"></i>
+                            </a>
+                            
+                        
+                    </div>
+                    <p>
+                        Connect to stay updated about our events, projects and blogs!
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer bottom -->
+    <div class="footer-bottom">
+        <p>&copy; 2026 Computer Coding Club. All rights reserved.</p>
+        <div class="footer-made-with">
+            <p>Made with</p>
+            <i class="fas fa-heart"></i>
+            <p>by Team CC</p>
+        </div>
+    </div>
+</footer>
+
+        </div>
+
+        
+        
+        <div id="sidebar" class="drawer-side pt-16 border-r border-gray-500/15 overflow-hidden">
+            
+                
+
+
+
+
+
+    
+
+
+
+    
+
+
+
+
+
+    
+    
+        
+        
+    
+
+
+
+
+
+<label for="my-drawer-2" class="drawer-overlay"></label>
+<div class="mt-16 w-68 h-[calc(100vh-4rem)] bg-base-100 text-base-content flex flex-col overflow-auto thin-scrollbar">
+    
+    <div class="px-2 pt-4 pb-0 flex flex-col items-center gap-2">
+        <div class="w-full flex items-center gap-2">
+            <label for="search-modal" class="input w-full flex items-center justify-between text-left bg-base-100 cursor-pointer border-gray-500/15 hover:border-gray-500/55 hover:border-1 transition" aria-label="검색">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span class="text-gray-400"><kbd class="kbd">⌘</kbd><kbd class="kbd">K</kbd></span>
+            </label>
+        </div>
+    </div>
+    
+    
+    
+    <div class="lg:hidden px-4 py-2 border-b border-gray-500/10">
+        <div class="text-xs font-semibold text-gray-400 mb-2">QUICK NAV</div>
+        <ul class="menu menu-compact">
+            
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/about" class="text-sm">
+                            
+                            <i class="fa-solid fa-circle-info mr-2"></i>
+                            About
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/blog" class="text-sm">
+                            
+                            <i class="fa-solid fa-blog mr-2"></i>
+                            Blog
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/events" class="text-sm">
+                            
+                            <i class="fa-solid fa-calendar-days mr-2"></i>
+                            Events
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://drive.google.com/file/d/1f7eJdgjX0p9CanHlK5bGkmdARIa4ErHZ/view" class="text-sm" target="_blank" rel="noopener noreferrer">
+                            
+                            <i class="fa-solid fa-calendar-check mr-2"></i>
+                            Calendar
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/projects" class="text-sm">
+                            
+                            <i class="fa-solid fa-code-branch mr-2"></i>
+                            Projects
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/roadmaps" class="text-sm">
+                            
+                            <i class="fa-solid fa-route mr-2"></i>
+                            Roadmaps
+                        </a></li>
+                    
+                
+                    
+                        
+                            <li>
+                                
+                                    <a href="https://cc-club.in/team" class="text-sm">
+                                
+                                <i class="fa-solid fa-user-group mr-2"></i>
+                                Current Team
+                            </a></li>
+                        
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/contact" class="text-sm">
+                            
+                            <i class="fa-solid fa-envelope mr-2"></i>
+                            Contact
+                        </a></li>
+                    
+                
+            
+        </ul>
+    </div>
+    
+    
+    
+    
+    
+    <div class="hidden lg:block px-4 py-2 font-bold text-lg border-b border-gray-500/10 mb-2">
+        <a href="https://cc-club.in/blog/" class="hover:text-primary transition-colors">Blog</a>
+    </div>
+
+    
+    
+    <ul class="hidden lg:block menu w-full flex-grow">
+        
+        
+            <li class="rounded bg-gray-500/15"><a class="hover:no-underline" href="https://cc-club.in/blog/2026/pulse-engagement-engine">Building Pulse During My Internship: Designing an Event Ingestion and Analytics Backend That Survives Production</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/java-spring-boot-roadmap">Java &amp; Spring Boot Roadmap: From Fundamentals to Production Backends</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/mnnit-proxy">mnnit-proxy: Proxifier for Linux, built for MNNIT</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/aqr-internship-experience">AQR Capital Management — Software Engineering Interview Experience</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/visa-internship-experience">Visa On-Campus Internship Recruitment Experience</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/google-offcampus-placement-process">Google Offcampus Placement Process</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/salesforce-interview-experience">Salesforce Internship Interview Process</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/client-side-solana-101">Client Side Solana 101: From Web2 Dev to Web3 Builder</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/from-theory-to-practice">From Theory to Practice: Data Structures</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/rl-video-game">Looking at Reinforcement Learning Through the Lens of Video Games</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/time-complexity">Mastering Time Complexity: A Complete Guide to Algorithm Analysis</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/ml-models-fail">Why Most Machine Learning Models Fail in Production</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/internet-history">Internet Before Search Engines</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/blog/2026/openprinting">OpenPrinting: The Open-Source Backbone of Linux Printing</a></li>
+        
+        
+        
+        
+            
+            
+            
+    </ul>
+    
+</div>
+
+            
+        </div>
+        
+        <script>
+            // Apply sidebar preference immediately to prevent FOUC
+            (function() {
+                try {
+                    var savedState = localStorage.getItem('sidebar-state');
+                    var sidebar = document.getElementById('sidebar');
+                    if (savedState === 'closed' && sidebar) {
+                        sidebar.classList.add('sidebar-closed');
+                    }
+                } catch (e) {}
+            })();
+        </script>
+    </div>
+
+    
+        <script type="text/javascript" src="https://cc-club.in/js/theme.js"></script>
+        
+        <!-- Lazy load search functionality -->
+        <script>
+            var searchLoaded = false;
+            var searchLoadCallbacks = [];
+            
+            function loadSearchLibraries(callback) {
+                // If already loaded, execute callback immediately
+                if (searchLoaded && typeof Fuse !== 'undefined' && window.searchIndex) {
+                    if (callback) callback();
+                    return;
+                }
+                
+                // Add callback to queue
+                if (callback) searchLoadCallbacks.push(callback);
+                
+                // If already loading, don't start again
+                if (searchLoaded) return;
+                searchLoaded = true;
+                
+                // Show loading indicator in search input
+                var searchInput = document.getElementById('search');
+                if (searchInput) {
+                    searchInput.placeholder = 'Loading search...';
+                    searchInput.disabled = true;
+                }
+                
+                // Load Fuse.js
+                var fuseScript = document.createElement('script');
+                fuseScript.src = 'https://cc-club.in/fuse.min.js';
+                
+                // Load search index after Fuse.js
+                fuseScript.onload = function() {
+                    var searchIndexScript = document.createElement('script');
+                    searchIndexScript.src = 'https://cc-club.in/search_index.en.js';
+                    searchIndexScript.onload = function() {
+                        // Re-enable search input
+                        if (searchInput) {
+                            searchInput.placeholder = 'Search documentation...';
+                            searchInput.disabled = false;
+                            searchInput.focus();
+                        }
+                        
+                        // Initialize search functionality
+                        if (typeof initSearch === 'function') {
+                            initSearch();
+                        }
+                        
+                        // Execute all queued callbacks
+                        searchLoadCallbacks.forEach(function(cb) { cb(); });
+                        searchLoadCallbacks = [];
+                    };
+                    document.body.appendChild(searchIndexScript);
+                };
+                
+                document.body.appendChild(fuseScript);
+            }
+            
+            // Load search on first interaction with search modal
+            document.addEventListener('DOMContentLoaded', function() {
+                var searchModal = document.getElementById('search-modal');
+                if (searchModal) {
+                    searchModal.addEventListener('change', function() {
+                        if (this.checked) {
+                            loadSearchLibraries();
+                        }
+                    });
+                }
+                
+                // Also load on Ctrl+K / Cmd+K
+                document.addEventListener('keydown', function(e) {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                        loadSearchLibraries();
+                    }
+                });
+            });
+        </script>
+        
+        
+        <script>
+            // Desktop Sidebar Toggle Logic
+            document.addEventListener('DOMContentLoaded', function() {
+                var toggleBtn = document.getElementById('desktop-sidebar-toggle');
+                var sidebar = document.getElementById('sidebar');
+                
+                if (toggleBtn && sidebar) {
+                    // Toggle handler
+                    toggleBtn.addEventListener('click', function() {
+                        // Check if closed by checking for class
+                        var isClosed = sidebar.classList.contains('sidebar-closed');
+                        
+                        if (isClosed) {
+                            // Opening
+                            sidebar.classList.remove('sidebar-closed');
+                            localStorage.setItem('sidebar-state', 'open');
+                        } else {
+                            // Closing
+                            sidebar.classList.add('sidebar-closed');
+                            localStorage.setItem('sidebar-state', 'closed');
+                        }
+                    });
+                }
+            });
+        </script>
+    
+</body>
+</html>

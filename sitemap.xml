@@ -49,6 +49,10 @@
         <lastmod>2026-02-05</lastmod>
     </url>
     <url>
+        <loc>https://cc-club.in/blog/2026/pulse-engagement-engine/</loc>
+        <lastmod>2026-12-02</lastmod>
+    </url>
+    <url>
         <loc>https://cc-club.in/blog/2026/rl-video-game/</loc>
         <lastmod>2026-02-08</lastmod>
     </url>
@@ -261,6 +265,12 @@
         <loc>https://cc-club.in/tags/blockchain/page/1/</loc>
     </url>
     <url>
+        <loc>https://cc-club.in/tags/clickhouse/</loc>
+    </url>
+    <url>
+        <loc>https://cc-club.in/tags/clickhouse/page/1/</loc>
+    </url>
+    <url>
         <loc>https://cc-club.in/tags/computer-science/</loc>
     </url>
     <url>
@@ -307,6 +317,12 @@
     </url>
     <url>
         <loc>https://cc-club.in/tags/games/page/1/</loc>
+    </url>
+    <url>
+        <loc>https://cc-club.in/tags/golang/</loc>
+    </url>
+    <url>
+        <loc>https://cc-club.in/tags/golang/page/1/</loc>
     </url>
     <url>
         <loc>https://cc-club.in/tags/google/</loc>
@@ -399,6 +415,12 @@
         <loc>https://cc-club.in/tags/proxy/page/1/</loc>
     </url>
     <url>
+        <loc>https://cc-club.in/tags/redis/</loc>
+    </url>
+    <url>
+        <loc>https://cc-club.in/tags/redis/page/1/</loc>
+    </url>
+    <url>
         <loc>https://cc-club.in/tags/reinforcement-learning/</loc>
     </url>
     <url>
@@ -427,6 +449,12 @@
     </url>
     <url>
         <loc>https://cc-club.in/tags/spring-boot/page/1/</loc>
+    </url>
+    <url>
+        <loc>https://cc-club.in/tags/system-design/</loc>
+    </url>
+    <url>
+        <loc>https://cc-club.in/tags/system-design/page/1/</loc>
     </url>
     <url>
         <loc>https://cc-club.in/tags/time-complexity/</loc>

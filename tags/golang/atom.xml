@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+    <title>Computer Coding Club - golang</title>
+    <subtitle>Official website of Computer Coding Club - Learn, Build, and Grow Together</subtitle>
+    <link rel="self" type="application/atom+xml" href="https://cc-club.in/tags/golang/atom.xml"/>
+    <link rel="alternate" type="text/html" href="https://cc-club.in/"/>
+    <generator uri="https://www.getzola.org/">Zola</generator>
+    <updated>2026-12-02T00:00:00+00:00</updated>
+    <id>https://cc-club.in/tags/golang/atom.xml</id>
+    <entry xml:lang="en">
+        <title>Building Pulse During My Internship: Designing an Event Ingestion and Analytics Backend That Survives Production</title>
+        <published>2026-12-02T00:00:00+00:00</published>
+        <updated>2026-12-02T00:00:00+00:00</updated>
+        
+        <author>
+          <name>Unknown</name>
+        </author>
+        
+        <link rel="alternate" type="text/html" href="https://cc-club.in/blog/2026/pulse-engagement-engine/"/>
+        <id>https://cc-club.in/blog/2026/pulse-engagement-engine/</id>
+        
+        <content type="html" xml:base="https://cc-club.in/blog/2026/pulse-engagement-engine/">&lt;h2 id=&quot;introduction&quot;&gt;Introduction&lt;/h2&gt;
+&lt;p&gt;In June 2026 I joined Flabs as a backend intern. Flabs builds a CRM used by diagnostic labs across India, and within my first week I was handed a problem that sounded small: replace the third-party widget we used for product announcements.&lt;/p&gt;
+&lt;p&gt;It turned into Pulse, a Go service that now serves every announcement, survey, ideas board and roadmap inside the CRM, records every interaction users have with them, and answers analytics queries over that data. A month in, it also became Flabs&#39; live location service, tracking phlebotomists (the staff who collect samples from patients&#39; homes) in real time. That feature plugged into the same foundation without a new service, which ended up being the best argument for how Pulse was built. I designed it, wrote it, load-tested it, deployed it and handled it in production. Over six months it collected more than 600 commits and a fair number of production incidents.&lt;/p&gt;
+&lt;p&gt;This post is less about what Pulse does and more about the decisions behind it. For almost every piece of the stack there was an obvious alternative, and I want to walk through why I picked one over the other, and where production proved me right or wrong. If you&#39;re heading into your first backend internship, this is the post I wish I&#39;d read before mine.&lt;/p&gt;
+&lt;div role=&quot;alert&quot; class=&quot;alert alert-info alert-soft&quot;&gt;&lt;div&gt;&lt;p&gt;&lt;strong&gt;TL;DR.&lt;/strong&gt; Pulse is a modular Go monolith with three stores, each with one job: MongoDB for content, Redis Streams as an ingest buffer, and ClickHouse for analytics. The request path never waits for the database. In load tests it accepted over 80k events/sec at a p99 of about 4ms and drained 40 to 50k events/sec into ClickHouse without losing a single event. The most useful lessons came from production: circuit breakers that tripped on cache misses, approximate counts that made dashboards disagree, and a context cancellation that silently dropped the most important events. Because every module plugs into the same platform layer, Pulse later picked up live location tracking for field staff as just another module.&lt;/p&gt;
+&lt;/div&gt;&lt;/div&gt;
+&lt;h2 id=&quot;the-problem-we-couldn-t-see-anything&quot;&gt;The problem: we couldn&#39;t see anything&lt;/h2&gt;
+&lt;p&gt;Flabs used &lt;a rel=&quot;external&quot; href=&quot;https://frill.co&quot;&gt;Frill&lt;/a&gt; for its changelog, feature-voting board and roadmap. Frill is a solid tool for public changelogs and voting boards. Our problem was that we&#39;d publish an announcement and get back little more than a view count. We couldn&#39;t answer:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;who actually watched it (which labs, which users, which roles)&lt;/li&gt;
+&lt;li&gt;how long they spent on it, or whether they closed it in two seconds&lt;/li&gt;
+&lt;li&gt;which slide of a five-slide carousel lost them&lt;/li&gt;
+&lt;li&gt;whether they clicked the call-to-action, tried the feature, or answered the survey afterwards&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;We also couldn&#39;t target an announcement to &quot;labs on plan X in Maharashtra that use module Y&quot;. A third-party widget can&#39;t do that because it doesn&#39;t know who our labs are. That data lives in our own database.&lt;/p&gt;
+&lt;p&gt;So the brief became: build our own engagement engine, with targeting tied to our lab data and analytics deep enough to answer those four questions.&lt;/p&gt;
+&lt;h3 id=&quot;requirements&quot;&gt;Requirements&lt;/h3&gt;
+&lt;p&gt;Before writing code I wrote down what &quot;done&quot; meant. Doing this as an intern also made it much easier to agree on scope with my team.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Functional&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Serve announcements, banners, popups, surveys, an ideas board and a roadmap to an in-app widget.&lt;/li&gt;
+&lt;li&gt;Target every piece of content with one shared rule engine (lab, role, region, city, plan, cohort, lab size, modules).&lt;/li&gt;
+&lt;li&gt;Record every interaction (impression, slide view, visible dwell time, read completion, CTA click, vote, survey answer) as an immutable event.&lt;/li&gt;
+&lt;li&gt;Give the product team an admin dashboard to slice that data.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Non-functional&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The tracking call must never slow the CRM down. Fire-and-forget, single-digit milliseconds.&lt;/li&gt;
+&lt;li&gt;No lost events and no double counting. Browsers retry, and beacons sometimes fire twice.&lt;/li&gt;
+&lt;li&gt;Numbers must be exact. If two dashboard panels disagree, nobody trusts either.&lt;/li&gt;
+&lt;li&gt;Strict tenant isolation. A lab must never see another lab&#39;s data.&lt;/li&gt;
+&lt;li&gt;Cheap to run.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;the-architecture&quot;&gt;The architecture&lt;/h2&gt;
+&lt;p&gt;&lt;img src=&quot;/images/blog/2026/pulse-engagement-engine/pulse-architecture.png&quot; alt=&quot;Pulse architecture: the widget sends content reads and tracking events to a hexagonal Go service, which stores content in MongoDB, buffers events in Redis Streams, batch-inserts them into ClickHouse through a worker pool, and serves the admin dashboard from ClickHouse rollups&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;There are three paths through the service:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Content.&lt;/strong&gt; The widget asks &quot;what should I see?&quot;, Pulse checks the targeting rules and returns matching content from MongoDB.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Write path.&lt;/strong&gt; The widget sends batches of events to &lt;code&gt;POST /pulse/track&lt;/code&gt;. Pulse validates them, appends them to a Redis Stream and replies &lt;code&gt;202 Accepted&lt;/code&gt;. A background worker moves them into ClickHouse.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Read path.&lt;/strong&gt; The admin dashboard queries analytics, which Pulse answers from ClickHouse, preferring small pre-aggregated tables.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;The rest of the post is the decisions that produced this picture.&lt;/p&gt;
+&lt;h2 id=&quot;decision-1-build-it-or-buy-something-better&quot;&gt;Decision 1: build it, or buy something better?&lt;/h2&gt;
+&lt;p&gt;The first question wasn&#39;t technical. Before building anything, I had to justify not just buying a better tool.&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Option&lt;/th&gt;&lt;th&gt;What we&#39;d get&lt;/th&gt;&lt;th&gt;The catch&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;Keep Frill&lt;/td&gt;&lt;td&gt;Zero effort&lt;/td&gt;&lt;td&gt;No per-user or per-slide data, no targeting on our lab data&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;A product analytics SaaS (Mixpanel, Amplitude)&lt;/td&gt;&lt;td&gt;Great dashboards&lt;/td&gt;&lt;td&gt;Analytics only, no content or targeting. Per-event pricing grows with usage, and our user data leaves our servers&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Self-hosted PostHog&lt;/td&gt;&lt;td&gt;Open source, owns the data&lt;/td&gt;&lt;td&gt;Another large system to run, and still doesn&#39;t do announcements, surveys or targeting&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;strong&gt;Build Pulse&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;Content, targeting and analytics in one place, joined to our data&lt;/td&gt;&lt;td&gt;We have to build and run it&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;The deciding factor was that the valuable part, joining engagement to our own lab data, is exactly what an external tool can&#39;t do. Once that was clear, building was the cheaper option in the long run.&lt;/p&gt;
+&lt;h2 id=&quot;decision-2-go-not-another-node-service&quot;&gt;Decision 2: Go, not another Node service&lt;/h2&gt;
+&lt;p&gt;Flabs&#39; main backend is a Node.js monolith, so the default would have been to add Pulse to it, or write a new Node service.&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Option&lt;/th&gt;&lt;th&gt;Pros&lt;/th&gt;&lt;th&gt;Cons&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;Add to the existing Node monolith&lt;/td&gt;&lt;td&gt;No new deployment, shared code&lt;/td&gt;&lt;td&gt;The event firehose would compete for the same event loop as every CRM request. A tracking spike could slow down billing&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;New Node service&lt;/td&gt;&lt;td&gt;Same language as the team&lt;/td&gt;&lt;td&gt;Single-threaded event loop for a CPU-heavy ingest path, large &lt;code&gt;node_modules&lt;/code&gt; image&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;strong&gt;New Go service&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;Goroutines make a worker pool trivial, one static binary, low memory&lt;/td&gt;&lt;td&gt;A second language in the company&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;Isolation was the main reason. Ingest traffic is bursty by nature, and I didn&#39;t want a burst of tracking events to affect the CRM that labs depend on. Go then made the service itself simple: the worker pool is a handful of goroutines, and the whole thing ships as a single distroless binary in a Docker image of about 15MB.&lt;/p&gt;
+&lt;h2 id=&quot;decision-3-a-modular-monolith-not-microservices&quot;&gt;Decision 3: a modular monolith, not microservices&lt;/h2&gt;
+&lt;p&gt;Pulse has about a dozen domains: announcements, banners, surveys, ideas, roadmap, popups, targeting, tracking, analytics and a few more. It would have been easy to make each one a microservice.&lt;/p&gt;
+&lt;p&gt;I didn&#39;t, because we were one team (for most of the project, one person) and microservices mostly solve problems of many teams. Instead, Pulse is one deployable with hard internal boundaries, in the &lt;strong&gt;hexagonal&lt;/strong&gt; (ports and adapters) style:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;internal/modules/*&lt;/code&gt; holds the domain logic, one folder per domain.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;internal/platform/*&lt;/code&gt; holds the infrastructure: ClickHouse, Mongo, Redis, auth, rate limiting, circuit breakers.&lt;/li&gt;
+&lt;li&gt;Domain code never imports a database driver. The tracking pipeline depends on three interfaces (&lt;code&gt;EventStore&lt;/code&gt;, &lt;code&gt;Deduper&lt;/code&gt;, &lt;code&gt;SegmentResolver&lt;/code&gt;), and the adapters implement them.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The payoff came quickly. Because the pipeline only knows about interfaces, I can test it against in-memory fakes in milliseconds, without Docker or a real database. Every bug fix later in this post came with a test that ran in under a second.&lt;/p&gt;
+&lt;h2 id=&quot;decision-4-three-databases-each-with-one-job&quot;&gt;Decision 4: three databases, each with one job&lt;/h2&gt;
+&lt;p&gt;This is the decision I get asked about most. Why three stores instead of one?&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Store&lt;/th&gt;&lt;th&gt;Job&lt;/th&gt;&lt;th&gt;Why this one&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;MongoDB&lt;/td&gt;&lt;td&gt;Content and targeting rules&lt;/td&gt;&lt;td&gt;Content has nested, changing shapes (carousels, A/B variants, survey questions). The CRM already uses it, so Pulse can read real lab data for targeting&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Redis Streams&lt;/td&gt;&lt;td&gt;Ingest buffer, dedup keys, caches&lt;/td&gt;&lt;td&gt;Sub-millisecond appends and consumer groups with acknowledgements&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;ClickHouse&lt;/td&gt;&lt;td&gt;Analytics&lt;/td&gt;&lt;td&gt;Columnar storage for an append-only firehose, and materialized views that pre-aggregate on insert&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;And the alternatives I turned down:&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;&quot;Just use MongoDB for everything.&quot;&lt;/strong&gt; Mongo is great for documents, but counting distinct users across hundreds of millions of events with &lt;code&gt;$group&lt;/code&gt; is slow and expensive. Analytics wants a columnar store.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;&quot;Use Postgres with TimescaleDB.&quot;&lt;/strong&gt; Honestly, this would have worked at our current volume. ClickHouse won on two points: its &lt;code&gt;AggregatingMergeTree&lt;/code&gt; engine makes rollup tables almost free, and it compresses event data extremely well, which keeps storage cheap as data grows.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;&quot;Put Kafka in front.&quot;&lt;/strong&gt; Kafka is the textbook answer for event ingestion. At our scale it would have been a large system to run for a workload Redis Streams handles fine. Redis Streams gives the same core features I needed (a durable buffer, consumer groups, acknowledgements), and we already ran Redis. If we outgrow it, the buffer is behind an interface, so swapping it touches one adapter.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;&quot;Write straight into ClickHouse from the request.&quot;&lt;/strong&gt; This is the one that looks simplest and is the most wrong, which brings us to the write path.&lt;/p&gt;
+&lt;h2 id=&quot;decision-5-the-request-never-waits-for-the-database&quot;&gt;Decision 5: the request never waits for the database&lt;/h2&gt;
+&lt;p&gt;&lt;img src=&quot;/images/blog/2026/pulse-engagement-engine/pulse-write-path.png&quot; alt=&quot;The write path: the handler validates, enriches, appends to a Redis Stream and answers 202 in milliseconds; after that, a worker pool dedups each batch in one round-trip and inserts it into ClickHouse, acknowledging the stream once stored&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;When the widget sends events, the handler does four quick things: validate, attach the lab&#39;s segment (from a cache), append to a Redis Stream, and reply &lt;code&gt;202 Accepted&lt;/code&gt;. The client is done at that point. A worker pool reads from the stream in batches, removes duplicates, inserts into ClickHouse and acknowledges the stream.&lt;/p&gt;
+&lt;p&gt;Why not insert directly?&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Latency and coupling.&lt;/strong&gt; If ClickHouse is slow or down, a direct insert makes the CRM slow or broken. With a buffer, ClickHouse could be down for ten minutes and users would never notice.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;ClickHouse hates small inserts.&lt;/strong&gt; Every insert creates a &quot;part&quot; on disk, and thousands of tiny inserts lead to &lt;code&gt;Too many parts&lt;/code&gt; errors. (&lt;a rel=&quot;external&quot; href=&quot;https://blog.zepto.com/clickhouse-ingestion-at-scale-an-open-source-zepto-engineering-story-7f57309e2175&quot;&gt;Zepto&#39;s engineering team wrote a good post about hitting exactly this&lt;/a&gt;.) Our worker always inserts hundreds of events at a time, so the buffer doubles as the batching layer.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Duplicates are handled twice: a Redis check on each event ID catches retries, and the ClickHouse table uses &lt;code&gt;ReplacingMergeTree&lt;/code&gt; keyed on the ID as a backstop. In load testing I sent the same event ID in every single batch, thousands of times, and ClickHouse ended up with exactly one row for it.&lt;/p&gt;
+&lt;h3 id=&quot;the-first-bottleneck-500-round-trips-to-say-no&quot;&gt;The first bottleneck: 500 round-trips to say &quot;no&quot;&lt;/h3&gt;
+&lt;p&gt;The first version of the worker drained only about 10k events/sec. Profiling showed that the duplicate check made one Redis call per event, so a 500-event batch meant 500 network round-trips before any insert.&lt;/p&gt;
+&lt;p&gt;I changed the interface so &lt;code&gt;Deduper.Seen&lt;/code&gt; takes the whole batch and checks it in one &lt;code&gt;MGET&lt;/code&gt;. That one change took drain throughput from about 10k to 40 to 50k events/sec.&lt;/p&gt;
+&lt;div role=&quot;alert&quot; class=&quot;alert alert-warning alert-soft&quot;&gt;&lt;div&gt;&lt;p&gt;&lt;strong&gt;Gotcha: CROSSSLOT.&lt;/strong&gt; Months later, on Redis &lt;em&gt;Cluster&lt;/em&gt;, multi-key commands started failing with &lt;code&gt;CROSSSLOT&lt;/code&gt;. In Cluster mode, keys are spread across slots, and one &lt;code&gt;MGET&lt;/code&gt; can&#39;t touch keys in different slots. I switched to pipelined single-key &lt;code&gt;GET&lt;/code&gt;s, which still cost one network round-trip. If you develop on single-node Redis and deploy to a cluster, run your tests against a cluster too.&lt;/p&gt;
+&lt;/div&gt;&lt;/div&gt;
+&lt;h3 id=&quot;load-test-results&quot;&gt;Load-test results&lt;/h3&gt;
+&lt;p&gt;All of this ran on one laptop with the load generator (&lt;a rel=&quot;external&quot; href=&quot;https://k6.io&quot;&gt;k6&lt;/a&gt;) on the same machine, so the top rows partly measure the laptop giving up.&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th style=&quot;text-align: right&quot;&gt;Target rate&lt;/th&gt;&lt;th style=&quot;text-align: right&quot;&gt;p95 latency&lt;/th&gt;&lt;th style=&quot;text-align: center&quot;&gt;Errors&lt;/th&gt;&lt;th style=&quot;text-align: center&quot;&gt;Worker keeps up?&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td style=&quot;text-align: right&quot;&gt;10,000/sec&lt;/td&gt;&lt;td style=&quot;text-align: right&quot;&gt;1.28ms&lt;/td&gt;&lt;td style=&quot;text-align: center&quot;&gt;0%&lt;/td&gt;&lt;td style=&quot;text-align: center&quot;&gt;Yes&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;text-align: right&quot;&gt;40,000/sec&lt;/td&gt;&lt;td style=&quot;text-align: right&quot;&gt;2.89ms&lt;/td&gt;&lt;td style=&quot;text-align: center&quot;&gt;0%&lt;/td&gt;&lt;td style=&quot;text-align: center&quot;&gt;Yes&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;text-align: right&quot;&gt;60,000/sec&lt;/td&gt;&lt;td style=&quot;text-align: right&quot;&gt;3.33ms&lt;/td&gt;&lt;td style=&quot;text-align: center&quot;&gt;0%&lt;/td&gt;&lt;td style=&quot;text-align: center&quot;&gt;Small lag, recovers&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;text-align: right&quot;&gt;80,000/sec&lt;/td&gt;&lt;td style=&quot;text-align: right&quot;&gt;4.24ms&lt;/td&gt;&lt;td style=&quot;text-align: center&quot;&gt;0%&lt;/td&gt;&lt;td style=&quot;text-align: center&quot;&gt;No, lag grows&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;The number I care about more: at 60k/sec the worker fell behind, the buffer held the overflow, and all 882,001 events still landed in ClickHouse. Our production target was 1 to 2k/sec, so a single instance has 20 to 50x headroom.&lt;/p&gt;
+&lt;h3 id=&quot;when-one-bad-event-killed-a-whole-batch&quot;&gt;When one bad event killed a whole batch&lt;/h3&gt;
+&lt;p&gt;In July, slide engagement numbers looked suspiciously low. The widget had started sending a new &lt;code&gt;media_zoom&lt;/code&gt; event that the server didn&#39;t know about, so validation rejected the request with a &lt;code&gt;400&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;On the server, that looked correct. But the widget&#39;s SDK treats any &lt;code&gt;4xx&lt;/code&gt; as &quot;don&#39;t retry&quot;, so every batch containing one zoom event lost all of its events, including impressions, reads and clicks.&lt;/p&gt;
+&lt;p&gt;I changed the rule: invalid events are skipped and counted in the response, and valid ones go through. Only a batch where everything is invalid gets a &lt;code&gt;400&lt;/code&gt;. At a fire-and-forget boundary nobody is reading your error responses, so strict validation that throws away good data does more harm than the bad event.&lt;/p&gt;
+&lt;h2 id=&quot;decision-6-exact-numbers-made-fast-with-rollups&quot;&gt;Decision 6: exact numbers, made fast with rollups&lt;/h2&gt;
+&lt;h3 id=&quot;rollups-instead-of-a-cache&quot;&gt;Rollups instead of a cache&lt;/h3&gt;
+&lt;p&gt;Scanning raw events for every dashboard load gets expensive. The usual fix is a cache, but caches go stale and need invalidating. ClickHouse offers something better: &lt;strong&gt;materialized views&lt;/strong&gt; that act as insert triggers. Every batch written to the raw &lt;code&gt;engagement_events&lt;/code&gt; table is also aggregated into small daily rollup tables.&lt;/p&gt;
+&lt;pre class=&quot;giallo&quot; style=&quot;color: #BFBDB6; background-color: #0D1017;&quot; &gt;&lt;code data-lang=&quot;sql&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;CREATE TABLE&lt;/span&gt;&lt;span style=&quot;color: #FFB454;&quot;&gt; rollup_entity_action_daily&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;    day         Date&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;    entity_type LowCardinality(String),&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;    entity_id   String,&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;    action&lt;/span&gt;&lt;span&gt;      LowCardinality(String),&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;    events      SimpleAggregateFunction(sum, UInt64),&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;    users       AggregateFunction(uniq, String)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;) ENGINE &lt;/span&gt;&lt;span style=&quot;color: #F29668;&quot;&gt;=&lt;/span&gt;&lt;span&gt; AggregatingMergeTree()&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;PARTITION BY&lt;/span&gt;&lt;span&gt; toYYYYMM(&lt;/span&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;day&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;ORDER BY&lt;/span&gt;&lt;span&gt; (entity_type, entity_id, &lt;/span&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;action&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;day&lt;/span&gt;&lt;span&gt;);&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Dashboards read kilobytes instead of gigabytes, and the rollup is never stale because it updates on insert. The query layer picks automatically: if a report only uses columns the rollup has, it reads the rollup, otherwise it falls back to raw events. When one breakdown report was averaging 1.8 seconds, adding a finer-grained rollup fixed it without any caching.&lt;/p&gt;
+&lt;h3 id=&quot;the-day-four-panels-disagreed&quot;&gt;The day four panels disagreed&lt;/h3&gt;
+&lt;p&gt;One announcement showed 3,795, 3,806, 3,809 and 3,821 users in four panels sitting side by side.&lt;/p&gt;
+&lt;p&gt;Each number was a fair estimate. ClickHouse&#39;s &lt;code&gt;uniq()&lt;/code&gt; uses HyperLogLog, which is fast but approximate (about 1 to 2% error), and each panel computed its own estimate. Percentiles had the same issue with &lt;code&gt;quantile()&lt;/code&gt;.&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Option&lt;/th&gt;&lt;th&gt;Speed&lt;/th&gt;&lt;th&gt;Problem&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;Keep &lt;code&gt;uniq()&lt;/code&gt; / &lt;code&gt;quantile()&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Fastest&lt;/td&gt;&lt;td&gt;Panels disagree, people stop trusting the dashboard&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Cache one number and reuse it&lt;/td&gt;&lt;td&gt;Fast&lt;/td&gt;&lt;td&gt;Hides the problem, still approximate&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;strong&gt;&lt;code&gt;uniqExact()&lt;/code&gt; / &lt;code&gt;quantileExact()&lt;/code&gt;&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;Slower per query&lt;/td&gt;&lt;td&gt;Every panel agrees to the person&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;I went exact everywhere. The extra cost is small at our scale, and the heaviest panels read from rollups anyway. For a product team deciding whether an announcement worked, a dashboard that&#39;s a second slower beats one that gives four answers.&lt;/p&gt;
+&lt;div role=&quot;alert&quot; class=&quot;alert alert-warning alert-soft&quot;&gt;&lt;div&gt;&lt;p&gt;&lt;strong&gt;Gotcha: return types.&lt;/strong&gt; &lt;code&gt;quantile()&lt;/code&gt; always returns &lt;code&gt;Float64&lt;/code&gt;, but &lt;code&gt;quantileExact()&lt;/code&gt; on an integer column returns an integer. Our Go code expected &lt;code&gt;Float64&lt;/code&gt;, so the commit that made percentiles exact broke every percentile chart until I wrapped each call in &lt;code&gt;toFloat64()&lt;/code&gt;. Changing one SQL function can still change what your client receives.&lt;/p&gt;
+&lt;/div&gt;&lt;/div&gt;
+&lt;h3 id=&quot;sql-injection-by-design-not-by-luck&quot;&gt;SQL injection by design, not by luck&lt;/h3&gt;
+&lt;p&gt;Admins can group and filter by any dimension from the dashboard, which is a classic SQL-injection risk. Pulse never puts a user-supplied column name into SQL. Every dimension is looked up in an allow-list map, and anything not in the map is rejected, so a request can only ever reach a column that exists. Values always go in as bound parameters.&lt;/p&gt;
+&lt;h2 id=&quot;decision-7-circuit-breakers-and-what-counts-as-a-failure&quot;&gt;Decision 7: circuit breakers, and what counts as a failure&lt;/h2&gt;
+&lt;p&gt;Every call to ClickHouse, Mongo and Redis goes through a circuit breaker. If a database starts failing, the breaker &quot;opens&quot; after five failures in a row and fails fast for 30 seconds instead of piling more load onto it. That&#39;s the textbook idea. Production then taught me that the hard part is deciding what counts as a failure.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;/images/blog/2026/pulse-engagement-engine/pulse-breaker.png&quot; alt=&quot;Pulse&amp;#39;s breaker classifier sorts errors into failure (timeouts, refused connections), success (cache misses, no documents) and excluded (cancelled or timed-out callers); before the fix only 149 of 60,000 events landed on a cold cache, after it all 60,000 did, and jittered open timeouts stop every task retrying the database at once&quot; /&gt;&lt;/p&gt;
+&lt;h3 id=&quot;a-cache-miss-is-not-an-outage&quot;&gt;A cache miss is not an outage&lt;/h3&gt;
+&lt;p&gt;While load-testing the email tracking endpoints at 2k events/sec, 99.75% of events disappeared, while the endpoints kept returning success.&lt;/p&gt;
+&lt;p&gt;The Redis breaker counted &lt;em&gt;every&lt;/em&gt; error as a failure, including &lt;code&gt;redis.Nil&lt;/code&gt;, which only means &quot;key not found&quot;. A cold cache produced five misses in a row, the breaker opened, and for 30 seconds every Redis call failed, including the one that saves the event. Only 149 of 60,000 events landed. After treating a cache miss as a success, all 60,000 did. Mongo&#39;s &quot;no documents found&quot; error got the same fix later.&lt;/p&gt;
+&lt;h3 id=&quot;a-cancelled-request-says-nothing-about-the-database&quot;&gt;A cancelled request says nothing about the database&lt;/h3&gt;
+&lt;p&gt;On July 17 we had a real incident. A burst of cancelled requests (users navigating away, upstream timeouts) tripped both the Mongo and ClickHouse breakers while both databases were healthy.&lt;/p&gt;
+&lt;p&gt;The obvious fix is to treat cancellation as a success. That&#39;s wrong: a success &lt;em&gt;resets&lt;/em&gt; the failure count, so during a real outage, when callers also time out, the breaker might never open. The correct answer is a third category, &lt;strong&gt;excluded&lt;/strong&gt;, which counts as neither.&lt;/p&gt;
+&lt;pre class=&quot;giallo&quot; style=&quot;color: #BFBDB6; background-color: #0D1017;&quot; &gt;&lt;code data-lang=&quot;go&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #5A6673;font-style: italic;&quot;&gt;// Caller-side cancellation says nothing about the dependency&amp;#39;s health.&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #5A6673;font-style: italic;&quot;&gt;// Treating it as success would reset the streak and could stop the&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #5A6673;font-style: italic;&quot;&gt;// breaker from ever opening during a real outage.&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;IsExcluded:&lt;/span&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt; func&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span style=&quot;color: #D2A6FF;&quot;&gt;err&lt;/span&gt;&lt;span style=&quot;color: #39BAE6;&quot;&gt; error&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span style=&quot;color: #39BAE6;&quot;&gt; bool&lt;/span&gt;&lt;span&gt; {&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;    return&lt;/span&gt;&lt;span&gt; errors.&lt;/span&gt;&lt;span style=&quot;color: #FFB454;&quot;&gt;Is&lt;/span&gt;&lt;span&gt;(err, context.Canceled)&lt;/span&gt;&lt;span style=&quot;color: #F29668;&quot;&gt; ||&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;           errors.&lt;/span&gt;&lt;span style=&quot;color: #FFB454;&quot;&gt;Is&lt;/span&gt;&lt;span&gt;(err, context.DeadlineExceeded)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;},&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;h3 id=&quot;everyone-retrying-at-once&quot;&gt;Everyone retrying at once&lt;/h3&gt;
+&lt;p&gt;The same incident had a second part. Each server instance has its own breakers, and when they all opened together with the same 30-second timeout, they all retried the database at the same moment. That burst set off MongoDB Atlas&#39;s own rate limiting. Adding up to 20% random jitter to each breaker&#39;s timeout spread the retries out.&lt;/p&gt;
+&lt;h3 id=&quot;the-write-that-depended-on-a-disconnected-client&quot;&gt;The write that depended on a disconnected client&lt;/h3&gt;
+&lt;p&gt;In October I found 161 batches of events dropped over two days, each logged as &lt;code&gt;context canceled&lt;/code&gt;. The widget sends its last events when a page closes, using a beacon that disconnects immediately. Our handler tied the Redis write to the request&#39;s context, so when the client disconnected, the write was cancelled too.&lt;/p&gt;
+&lt;p&gt;Those were exactly the end-of-session events (read completion, where users dropped off) that our analytics depend on most. The fix is one line from Go 1.21:&lt;/p&gt;
+&lt;pre class=&quot;giallo&quot; style=&quot;color: #BFBDB6; background-color: #0D1017;&quot; &gt;&lt;code data-lang=&quot;go&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #5A6673;font-style: italic;&quot;&gt;// Keep request values like the request ID, but drop the cancellation.&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;publishCtx, cancel&lt;/span&gt;&lt;span style=&quot;color: #F29668;&quot;&gt; :=&lt;/span&gt;&lt;span&gt; context.&lt;/span&gt;&lt;span style=&quot;color: #FFB454;&quot;&gt;WithTimeout&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;    context.&lt;/span&gt;&lt;span style=&quot;color: #FFB454;&quot;&gt;WithoutCancel&lt;/span&gt;&lt;span&gt;(r.&lt;/span&gt;&lt;span style=&quot;color: #FFB454;&quot;&gt;Context&lt;/span&gt;&lt;span&gt;()), publishTimeout)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span style=&quot;color: #FF8F40;&quot;&gt;defer&lt;/span&gt;&lt;span style=&quot;color: #FFB454;&quot;&gt; cancel&lt;/span&gt;&lt;span&gt;()&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Once you&#39;ve told a client &lt;code&gt;202 Accepted&lt;/code&gt;, the work you promised shouldn&#39;t depend on whether the client is still connected.&lt;/p&gt;
+&lt;h2 id=&quot;decision-8-treat-the-widget-as-untrusted&quot;&gt;Decision 8: treat the widget as untrusted&lt;/h2&gt;
+&lt;p&gt;In August I spent time attacking my own service, trying to break tenant isolation and auth. Two findings stuck with me:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Over-sharing in responses.&lt;/strong&gt; The widget feeds were returning entire internal documents, including targeting rules and internal IDs, to every lab user&#39;s browser. Each type now has a &lt;code&gt;ForWidget()&lt;/code&gt; method that builds a new struct from an explicit list of allowed fields, so any field added later stays private by default.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Tests that skipped the real thing.&lt;/strong&gt; For one user role, the auth layer resolved identity from the wrong token claim, which widened what that user could see. The unit tests injected identities directly and never parsed a real token, so they missed it. Now every role has a test that starts from a real JWT.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Non-admin analytics requests are also forced to the caller&#39;s own lab in a single helper, so no individual report can forget to apply it.&lt;/p&gt;
+&lt;h2 id=&quot;decision-9-make-new-features-plug-into-the-same-spine&quot;&gt;Decision 9: make new features plug into the same spine&lt;/h2&gt;
+&lt;p&gt;The real test of the architecture came in July, when Flabs needed something that had nothing to do with announcements: live location tracking for phlebotomists. Ops wanted to see where every on-duty phlebotomist was, and patients wanted a delivery-app style &quot;your phlebotomist is 10 minutes away&quot; view for their booking.&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Option&lt;/th&gt;&lt;th&gt;Pros&lt;/th&gt;&lt;th&gt;Cons&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;Build it inside the Node monolith&lt;/td&gt;&lt;td&gt;Booking data is right there&lt;/td&gt;&lt;td&gt;GPS pings every 30 seconds from every phone is exactly the kind of firehose I kept out of the CRM in Decision 2&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;A brand-new location microservice&lt;/td&gt;&lt;td&gt;Clean separation&lt;/td&gt;&lt;td&gt;A second copy of auth, Redis and ClickHouse clients, circuit breakers, workers, migrations, deployment and monitoring&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;strong&gt;A new module inside Pulse&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;Reuses all of that on day one&lt;/td&gt;&lt;td&gt;Pulse&#39;s scope grows beyond &quot;engagement&quot;&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;I added it as a module, and this is where the hexagonal layout paid off. A Pulse module is a folder in &lt;code&gt;internal/modules/&lt;/code&gt; with its own domain types, its own interfaces, and adapters that sit on the shared platform clients. Adding one means writing that folder and wiring it up in &lt;code&gt;main.go&lt;/code&gt;. Everything else already exists:&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Already in the platform&lt;/th&gt;&lt;th&gt;How location used it&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;Redis Streams + worker pattern&lt;/td&gt;&lt;td&gt;GPS pings follow the same accept-fast path as engagement events: append to a stream, return, and a worker batches them into a ClickHouse &lt;code&gt;location_pings&lt;/code&gt; table&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;ClickHouse with embedded migrations&lt;/td&gt;&lt;td&gt;Historical ride paths are plain time-range queries&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Circuit breakers and retries&lt;/td&gt;&lt;td&gt;Every new Redis, Mongo and ClickHouse call was protected from the first commit, including all the lessons from Decision 7&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;JWT auth, lab scoping, rate limiting&lt;/td&gt;&lt;td&gt;The admin map reused the existing admin auth and per-lab scoping&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;The module only had to bring what was actually new about location:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;One stream per duty, rides are time slices.&lt;/strong&gt; A phlebotomist can have several overlapping bookings (&quot;rides&quot;) during one shift (&quot;duty&quot;), but they&#39;re only ever in one place. So there&#39;s a single location stream per duty, and a ride&#39;s path is just the slice of that stream between the ride&#39;s start and end times. Overlapping rides cost nothing extra: no per-ride writes, and the app never has to report which ride it&#39;s on.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Redis GEO and sorted sets for the live view&lt;/strong&gt;, with ClickHouse for history. The same endpoint reads from Redis while a ride is live and from ClickHouse once it&#39;s finished.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Scoped, signed tokens.&lt;/strong&gt; The phone gets a token that can only write pings for its own duty, and a patient gets one that can only read their own booking.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Location also brought its own production lessons. Its Redis Lua scripts touch several keys at once, which hit the same &lt;code&gt;CROSSSLOT&lt;/code&gt; error on Redis Cluster, so all location keys share a hash tag that puts them on one slot. And phones have unreliable clocks, so a ping&#39;s stored time comes from the server&#39;s clock. The phone&#39;s timestamp is only used to order and slice pings, never stored as the truth.&lt;/p&gt;
+&lt;p&gt;The location module grew to about 50 commits. Building the feature never required changing the announcements, surveys or analytics code; the only commits that touched both were service-wide passes like better error logging and a performance sweep. That&#39;s what I&#39;d point to if someone asked whether the up-front structure was worth it.&lt;/p&gt;
+&lt;h2 id=&quot;what-i-would-tell-myself-before-june&quot;&gt;What I would tell myself before June&lt;/h2&gt;
+&lt;p&gt;If I could send a note back to myself before the first commit, it would say this:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Write the requirements before the code.&lt;/strong&gt; Writing &quot;no double counting&quot; and &quot;exact numbers&quot; down on day one decided half of my later technical choices for me, and made it easy to explain those choices to my team.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;For every choice, name the alternative you rejected and why.&lt;/strong&gt; &quot;We used ClickHouse&quot; means little. &quot;We used ClickHouse over Postgres because of rollups and compression, and Postgres would have been fine at our scale&quot; shows you actually thought about it.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Separate accepting work from doing it.&lt;/strong&gt; A buffer between &quot;accepted&quot; and &quot;stored&quot; turned every database incident into something users never saw.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Defaults are written for the average case, not yours.&lt;/strong&gt; The circuit breaker library&#39;s default treated cache misses as outages. Read what your libraries do by default.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Structure pays off on the second feature, not the first.&lt;/strong&gt; Ports and adapters felt like overhead in week one. In week four, a completely different product (live location) dropped in as a module without touching the existing code.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Test against what you deploy.&lt;/strong&gt; Single-node Redis hid the cluster bug, and fake identities hid an auth bug. Realistic tests are cheaper than incidents.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Production is the real teacher.&lt;/strong&gt; Almost every interesting section of this post is a bug. Being honest about them, and fixing them at the root, taught me more than getting things right the first time would have.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id=&quot;conclusion&quot;&gt;Conclusion&lt;/h2&gt;
+&lt;p&gt;Pulse started as &quot;replace a widget&quot; and became a platform that ingests tens of thousands of events per second, answers exact analytics questions, tracks field staff live on a map, and keeps working when its databases don&#39;t. The architecture fits on one diagram, but every box on it is there because of a trade-off, and many of those trade-offs were tested by production within weeks.&lt;/p&gt;
+&lt;p&gt;If you&#39;re interning soon: ask for ownership of something real, write down why you chose each piece, and pay close attention when it breaks. That&#39;s where most of the learning is.&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;Questions or feedback? Find me on &lt;a rel=&quot;external&quot; href=&quot;https://www.linkedin.com/in/ayush-jadaun-677199311/&quot;&gt;LinkedIn&lt;/a&gt; or &lt;a rel=&quot;external&quot; href=&quot;https://github.com/ayush-jadaun&quot;&gt;GitHub&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
+</content>
+        
+    </entry>
+</feed>
