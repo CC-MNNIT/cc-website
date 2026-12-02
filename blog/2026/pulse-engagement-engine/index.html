@@ -621,7 +621,7 @@
 <li>Cheap to run.</li>
 </ul>
 <h2 id="the-architecture">The architecture</h2>
-<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-architecture.png" alt="Pulse architecture: the widget sends content reads and tracking events to a hexagonal Go service, which stores content in MongoDB, buffers events in Redis Streams, batch-inserts them into ClickHouse through a worker pool, and serves the admin dashboard from ClickHouse rollups" /></p>
+<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-architecture.webp" alt="Pulse architecture: the widget sends content reads and tracking events to a hexagonal Go service, which stores content in MongoDB, buffers events in Redis Streams, batch-inserts them into ClickHouse through a worker pool, and serves the admin dashboard from ClickHouse rollups" /></p>
 <p>There are three paths through the service:</p>
 <ol>
 <li><strong>Content.</strong> The widget asks "what should I see?", Pulse checks the targeting rules and returns matching content from MongoDB.</li>
@@ -668,7 +668,7 @@
 <p><strong>"Put Kafka in front."</strong> Kafka is the textbook answer for event ingestion. At our scale it would have been a large system to run for a workload Redis Streams handles fine. Redis Streams gives the same core features I needed (a durable buffer, consumer groups, acknowledgements), and we already ran Redis. If we outgrow it, the buffer is behind an interface, so swapping it touches one adapter.</p>
 <p><strong>"Write straight into ClickHouse from the request."</strong> This is the one that looks simplest and is the most wrong, which brings us to the write path.</p>
 <h2 id="decision-5-the-request-never-waits-for-the-database">Decision 5: the request never waits for the database</h2>
-<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-write-path.png" alt="The write path: the handler validates, enriches, appends to a Redis Stream and answers 202 in milliseconds; after that, a worker pool dedups each batch in one round-trip and inserts it into ClickHouse, acknowledging the stream once stored" /></p>
+<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-write-path.webp" alt="The write path: the handler validates, enriches, appends to a Redis Stream and answers 202 in milliseconds; after that, a worker pool dedups each batch in one round-trip and inserts it into ClickHouse, acknowledging the stream once stored" /></p>
 <p>When the widget sends events, the handler does four quick things: validate, attach the lab's segment (from a cache), append to a Redis Stream, and reply <code>202 Accepted</code>. The client is done at that point. A worker pool reads from the stream in batches, removes duplicates, inserts into ClickHouse and acknowledges the stream.</p>
 <p>Why not insert directly?</p>
 <ol>
@@ -723,7 +723,7 @@
 <p>Admins can group and filter by any dimension from the dashboard, which is a classic SQL-injection risk. Pulse never puts a user-supplied column name into SQL. Every dimension is looked up in an allow-list map, and anything not in the map is rejected, so a request can only ever reach a column that exists. Values always go in as bound parameters.</p>
 <h2 id="decision-7-circuit-breakers-and-what-counts-as-a-failure">Decision 7: circuit breakers, and what counts as a failure</h2>
 <p>Every call to ClickHouse, Mongo and Redis goes through a circuit breaker. If a database starts failing, the breaker "opens" after five failures in a row and fails fast for 30 seconds instead of piling more load onto it. That's the textbook idea. Production then taught me that the hard part is deciding what counts as a failure.</p>
-<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-breaker.png" alt="Pulse&#39;s breaker classifier sorts errors into failure (timeouts, refused connections), success (cache misses, no documents) and excluded (cancelled or timed-out callers); before the fix only 149 of 60,000 events landed on a cold cache, after it all 60,000 did, and jittered open timeouts stop every task retrying the database at once" /></p>
+<p><img src="/images/blog/2026/pulse-engagement-engine/pulse-breaker.webp" alt="Pulse&#39;s breaker classifier sorts errors into failure (timeouts, refused connections), success (cache misses, no documents) and excluded (cancelled or timed-out callers); before the fix only 149 of 60,000 events landed on a cold cache, after it all 60,000 did, and jittered open timeouts stop every task retrying the database at once" /></p>
 <h3 id="a-cache-miss-is-not-an-outage">A cache miss is not an outage</h3>
 <p>While load-testing the email tracking endpoints at 2k events/sec, 99.75% of events disappeared, while the endpoints kept returning success.</p>
 <p>The Redis breaker counted <em>every</em> error as a failure, including <code>redis.Nil</code>, which only means "key not found". A cold cache produced five misses in a row, the breaker opened, and for 30 seconds every Redis call failed, including the one that saves the event. Only 149 of 60,000 events landed. After treating a cache miss as a success, all 60,000 did. Mongo's "no documents found" error got the same fix later.</p>
@@ -1269,19 +1269,19 @@
                         
                             
                             <li>
-                                <a href="team">
+                                <a href="https://cc-club.in/team">
                                     Our Team
                                 </a>
                             </li>
                             
                             <li>
-                                <a href="blog">
+                                <a href="https://cc-club.in/blog">
                                     Blogs
                                 </a>
                             </li>
                             
                             <li>
-                                <a href="projects">
+                                <a href="https://cc-club.in/projects">
                                     Projects
                                 </a>
                             </li>
