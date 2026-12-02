@@ -1,5 +1,5 @@
 +++
-title = "Building Pulse: What My Flabs Internship Taught Me About Designing a Backend That Survives Production"
+title = "Building Pulse: Designing an Event Ingestion and Analytics Backend That Survives Production"
 date = 2026-12-02
 description = "How I designed and shipped Pulse, an in-house engagement and analytics engine at Flabs, and why I picked each piece of the stack over the alternatives."
 
