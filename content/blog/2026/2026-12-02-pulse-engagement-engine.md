@@ -58,7 +58,7 @@ Before writing code I wrote down what "done" meant. Doing this as an intern also
 
 ## The architecture
 
-![Pulse architecture: the widget sends content reads and tracking events to a hexagonal Go service, which stores content in MongoDB, buffers events in Redis Streams, batch-inserts them into ClickHouse through a worker pool, and serves the admin dashboard from ClickHouse rollups](/images/blog/2026/pulse-engagement-engine/pulse-architecture.png)
+![Pulse architecture: the widget sends content reads and tracking events to a hexagonal Go service, which stores content in MongoDB, buffers events in Redis Streams, batch-inserts them into ClickHouse through a worker pool, and serves the admin dashboard from ClickHouse rollups](/images/blog/2026/pulse-engagement-engine/pulse-architecture.webp)
 
 There are three paths through the service:
 
@@ -127,7 +127,7 @@ And the alternatives I turned down:
 
 ## Decision 5: the request never waits for the database
 
-![The write path: the handler validates, enriches, appends to a Redis Stream and answers 202 in milliseconds; after that, a worker pool dedups each batch in one round-trip and inserts it into ClickHouse, acknowledging the stream once stored](/images/blog/2026/pulse-engagement-engine/pulse-write-path.png)
+![The write path: the handler validates, enriches, appends to a Redis Stream and answers 202 in milliseconds; after that, a worker pool dedups each batch in one round-trip and inserts it into ClickHouse, acknowledging the stream once stored](/images/blog/2026/pulse-engagement-engine/pulse-write-path.webp)
 
 When the widget sends events, the handler does four quick things: validate, attach the lab's segment (from a cache), append to a Redis Stream, and reply `202 Accepted`. The client is done at that point. A worker pool reads from the stream in batches, removes duplicates, inserts into ClickHouse and acknowledges the stream.
 
@@ -216,7 +216,7 @@ Admins can group and filter by any dimension from the dashboard, which is a clas
 
 Every call to ClickHouse, Mongo and Redis goes through a circuit breaker. If a database starts failing, the breaker "opens" after five failures in a row and fails fast for 30 seconds instead of piling more load onto it. That's the textbook idea. Production then taught me that the hard part is deciding what counts as a failure.
 
-![Pulse's breaker classifier sorts errors into failure (timeouts, refused connections), success (cache misses, no documents) and excluded (cancelled or timed-out callers); before the fix only 149 of 60,000 events landed on a cold cache, after it all 60,000 did, and jittered open timeouts stop every task retrying the database at once](/images/blog/2026/pulse-engagement-engine/pulse-breaker.png)
+![Pulse's breaker classifier sorts errors into failure (timeouts, refused connections), success (cache misses, no documents) and excluded (cancelled or timed-out callers); before the fix only 149 of 60,000 events landed on a cold cache, after it all 60,000 did, and jittered open timeouts stop every task retrying the database at once](/images/blog/2026/pulse-engagement-engine/pulse-breaker.webp)
 
 ### A cache miss is not an outage
 
