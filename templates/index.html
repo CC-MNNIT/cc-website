@@ -3,9 +3,9 @@
 {{<html_tag config={config} lang={lang} />}}
 <head>
     {% if page is defined %}
-        {{<head config={config} page={page} section={false} current_url={config.base_url} />}}
+        {{<head config={config} page={page} section={false} current_url={page.permalink} />}}
     {% elif section is defined %}
-        {{<head config={config} page={false} section={section} current_url={config.base_url} />}}
+        {{<head config={config} page={false} section={section} current_url={section.permalink} />}}
     {% else %}
         {{<head config={config} page={false} section={false} current_url={config.base_url} />}}
     {% endif %}
@@ -112,7 +112,7 @@
 
               // Theme mapping - user-facing names are the theme identifiers
               var themeMapping = { "cc-dark": "cc-dark", "cc-light": "cc-light" };
-              var currentUserTheme = localStorage.getItem('theme') || window.fallbackTheme;
+              var currentUserTheme = window.getSavedTheme() || window.fallbackTheme;
               var actualTheme = themeMapping[currentUserTheme] || currentUserTheme;
 
               // Initialize and render Mermaid diagrams dynamically with the active theme
@@ -124,7 +124,7 @@
                   return;
                 }
 
-                var activeTheme = theme || localStorage.getItem('theme') || window.fallbackTheme || 'cc-dark';
+                var activeTheme = theme || window.getSavedTheme() || window.fallbackTheme || 'cc-dark';
 
                 if (isRenderingMermaid) {
                   pendingMermaidTheme = activeTheme;
@@ -207,7 +207,7 @@
               };
 
               window.initMermaid = function() {
-                var currentTheme = localStorage.getItem('theme') || window.fallbackTheme || 'cc-dark';
+                var currentTheme = window.getSavedTheme() || window.fallbackTheme || 'cc-dark';
                 var runInitial = function() {
                   window.renderMermaidDiagrams(currentTheme);
                 };
@@ -236,7 +236,8 @@
             {% elif page is defined %}
                 {{<sidebar config={config} lang={lang} current_path={current_path} section={false} page={page} />}}
             {% else %}
-                {{<sidebar config={config} lang={lang} current_path={current_path} section={false} page={page} />}}
+                {% set sidebar_path = current_path | default(value="/") %}
+                {{<sidebar config={config} lang={lang} current_path={sidebar_path} section={false} page={page} />}}
             {% endif %}
         </div>
         

@@ -315,7 +315,7 @@ function initTheme() {
 
   var fallbackTheme =
     window && window.fallbackTheme ? window.fallbackTheme : "cc-dark";
-  var currentUserTheme = localStorage.getItem("theme") || fallbackTheme;
+  var currentUserTheme = window.getSavedTheme() || fallbackTheme;
 
   // Map user theme to actual DaisyUI theme
   var actualTheme = themeMapping[currentUserTheme] || currentUserTheme;
@@ -338,7 +338,7 @@ function initTheme() {
     var actualTheme = themeMapping[userTheme];
 
     document.documentElement.setAttribute("data-theme", actualTheme);
-    localStorage.setItem("theme", userTheme); // Store user-friendly name
+    try { localStorage.setItem("theme", userTheme); } catch (e) {} // storage may be blocked
     
     // Update brightness based on the new theme (per-theme brightness support)
     var newBrightness = (userTheme === "cc-dark") ? darkBrightness : lightBrightness;
@@ -393,8 +393,7 @@ function initToc() {
   }
 
   // Check if TOC should always be expanded
-  const tocContainer = document.querySelector(".hidden.lg\\:block");
-  const tocExpand = tocContainer && tocContainer.getAttribute("data-toc-expand") === "true";
+  const tocExpand = !!document.querySelector('[data-toc-expand="true"]');
 
   let activeId = null;
 
