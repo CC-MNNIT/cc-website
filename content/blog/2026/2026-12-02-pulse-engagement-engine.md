@@ -216,7 +216,7 @@ Admins can group and filter by any dimension from the dashboard, which is a clas
 
 Every call to ClickHouse, Mongo and Redis goes through a circuit breaker. If a database starts failing, the breaker "opens" after five failures in a row and fails fast for 30 seconds instead of piling more load onto it. That's the textbook idea. Production then taught me that the hard part is deciding what counts as a failure.
 
-![Pulse's breaker classifier sorts errors into failure (timeouts, refused connections), success (cache misses, no documents) and excluded (cancelled or timed-out callers); before the fix only 149 of 60,000 events landed on a cold cache, after it all 60,000 did, and jittered open timeouts stop every task retrying the database at once](/images/blog/2026/pulse-engagement-engine/pulse-breaker.webp)
+![How the circuit breaker classifies an error: failures such as timeouts count toward the streak, expected answers such as cache misses reset it, and cancelled or timed-out callers are excluded](/images/blog/2026/pulse-engagement-engine/pulse-breaker.webp)
 
 ### A cache miss is not an outage
 
