@@ -9,4 +9,3 @@ template = "events/list.html"
 toc_expand = true
 +++
 
-# Events by CC Club

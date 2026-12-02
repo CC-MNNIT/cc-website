@@ -162,8 +162,8 @@
 {% endblock content %}
 
 {% block prev_link %}
-    {% if page.smaller %}
-        <a class="nav-button nav-button-prev group" href="{{ page.smaller.permalink | safe }}">
+    {% if page.lower %}
+        <a class="nav-button nav-button-prev group" href="{{ page.lower.permalink | safe }}">
             <div class="nav-button-content">
                 <div class="nav-button-direction">
                     <svg class="w-5 h-5 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -171,7 +171,7 @@
                     </svg>
                     <span class="nav-button-label">Previous</span>
                 </div>
-                <div class="nav-button-title">{{ page.smaller.title }}</div>
+                <div class="nav-button-title">{{ page.lower.title }}</div>
             </div>
         </a>
     {% else %}
