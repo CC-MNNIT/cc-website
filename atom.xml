@@ -44,6 +44,70 @@
         
     </entry>
     <entry xml:lang="en">
+        <title>Hacktoberfest Hack Day</title>
+        <published>2026-10-31T00:00:00+00:00</published>
+        <updated>2026-10-31T00:00:00+00:00</updated>
+        
+        <author>
+          <name>Unknown</name>
+        </author>
+        
+        <link rel="alternate" type="text/html" href="https://cc-club.in/events/2026/hack-day/"/>
+        <id>https://cc-club.in/events/2026/hack-day/</id>
+        
+        <content type="html" xml:base="https://cc-club.in/events/2026/hack-day/">&lt;h2 id=&quot;about-hacktoberfest-hack-day-2026&quot;&gt;About Hacktoberfest Hack Day 2026&lt;/h2&gt;
+&lt;div role=&quot;alert&quot; class=&quot;alert alert-success alert-soft&quot;&gt;&lt;div&gt;&lt;p&gt;&lt;strong&gt;🚀 Event Concluded!&lt;/strong&gt; &lt;strong&gt;Hacktoberfest 2026: ContriHub Hack Day&lt;/strong&gt; (&lt;code&gt;Hacktoberfest Hack Day Prayagraj × Computer Coding Club MNNIT&lt;/code&gt;) has concluded! Hosted by &lt;strong&gt;CC Club, MNNIT Allahabad&lt;/strong&gt; in collaboration with &lt;strong&gt;Major League Hacking (MLH)&lt;/strong&gt;.&lt;/p&gt;
+&lt;/div&gt;&lt;/div&gt;
+&lt;p&gt;&lt;strong&gt;Hacktoberfest 2026: ContriHub Hack Day&lt;/strong&gt; was an intensive open-source and AI building sprint hosted by the &lt;strong&gt;Computer Coding Club (CC Club), MNNIT Allahabad&lt;/strong&gt; in collaboration with &lt;strong&gt;Major League Hacking (MLH)&lt;/strong&gt;.&lt;/p&gt;
+&lt;p&gt;Whether students were making their very first pull request or building production-ready open-source and open-weight AI tools, the Hack Day brought campus builders together to ship, collaborate, and celebrate open-source culture.&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h3 id=&quot;event-details-schedule&quot;&gt;Event Details &amp;amp; Schedule&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Official MLH Listing&lt;/strong&gt;: &lt;a rel=&quot;external&quot; href=&quot;https://www.mlh.com/events/hacktoberfest-hack-day-prayagraj-x-computer-coding-club-mnnit&quot;&gt;Hacktoberfest Hack Day Prayagraj × Computer Coding Club MNNIT&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Hackathon Kickoff&lt;/strong&gt;: &lt;strong&gt;30 Oct 2026, 11:59 PM IST&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Sprint Window&lt;/strong&gt;: &lt;strong&gt;31 Oct 2026, 12:00 AM IST&lt;/strong&gt; to &lt;strong&gt;1 Nov 2026, 1:00 AM IST&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Submissions Deadline&lt;/strong&gt;: &lt;strong&gt;31 Oct 2026, 11:59 PM IST&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Eligibility&lt;/strong&gt;: Currently enrolled students of MNNIT Allahabad&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;h3 id=&quot;challenge-tracks-partner-categories&quot;&gt;Challenge Tracks &amp;amp; Partner Categories&lt;/h3&gt;
+&lt;h4 id=&quot;1-best-open-source-ai-project-sponsored-by-digitalocean&quot;&gt;1. Best Open-Source AI Project &lt;em&gt;(Sponsored by DigitalOcean)&lt;/em&gt;&lt;/h4&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Focus&lt;/strong&gt;: Build an original project that uses open-source or open-weight AI as a core component — including agent skills, open-weight large or small language models, or open-source model harnesses.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Prize&lt;/strong&gt;: Exclusive &lt;strong&gt;Hacktoberfest 2026 Winner DEV Badge&lt;/strong&gt; &amp;amp; &lt;strong&gt;MLH Swag Bag&lt;/strong&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h4 id=&quot;2-best-use-of-gemma-4-sponsored-by-google-deepmind&quot;&gt;2. Best Use of Gemma 4 &lt;em&gt;(Sponsored by Google DeepMind)&lt;/em&gt;&lt;/h4&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Focus&lt;/strong&gt;: Build focused, multimodal, or rapid-prototyping AI tools using &lt;strong&gt;Gemma 4&lt;/strong&gt; open-weight models via the Gemini API or local execution.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;h3 id=&quot;partner-sponsor-ecosystem&quot;&gt;Partner &amp;amp; Sponsor Ecosystem&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Major League Hacking (MLH)&lt;/strong&gt; — Official Hack Day partner&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Hacktoberfest 2026&lt;/strong&gt; — Global open-source celebration (&lt;a rel=&quot;external&quot; href=&quot;https://hacktoberfest.com/&quot;&gt;hacktoberfest.com&lt;/a&gt;)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;DigitalOcean&lt;/strong&gt; — &lt;em&gt;Best Open-Source AI Project&lt;/em&gt; challenge sponsor&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Google DeepMind&lt;/strong&gt; — &lt;em&gt;Best Use of Gemma 4&lt;/em&gt; challenge sponsor&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;h3 id=&quot;learning-resources&quot;&gt;Learning Resources&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a rel=&quot;external&quot; href=&quot;https://mlh.link/gemma&quot;&gt;Gemma 4 Resources Hub&lt;/a&gt; | &lt;a rel=&quot;external&quot; href=&quot;https://mlh.link/gemma-quickstart&quot;&gt;Gemma Quickstart&lt;/a&gt; | &lt;a rel=&quot;external&quot; href=&quot;https://mlh.link/gemma-docs&quot;&gt;Gemma API Docs&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a rel=&quot;external&quot; href=&quot;https://dev.to/purpledoubled/how-to-run-googles-gemma-4-locally-with-ollama-all-4-model-sizes-compared-2pbh&quot;&gt;How to Run Google&#39;s Gemma 4 Locally with Ollama&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a rel=&quot;external&quot; href=&quot;https://dev.to/sbt112321321/beyond-the-black-box-a-developers-guide-to-open-weight-llm-api-integration-1ea6&quot;&gt;A Developer&#39;s Guide to Open-Weight LLM API Integration&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a rel=&quot;external&quot; href=&quot;https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9&quot;&gt;Agent Skills Explained: What They Are, What They Aren&#39;t, and How to Use Them&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;h3 id=&quot;portals-links&quot;&gt;Portals &amp;amp; Links&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;MLH Event Page: &lt;a rel=&quot;external&quot; href=&quot;https://www.mlh.com/events/hacktoberfest-hack-day-prayagraj-x-computer-coding-club-mnnit&quot;&gt;mlh.com/events/hacktoberfest-hack-day-prayagraj-x-computer-coding-club-mnnit&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;MLH Organizer HQ: &lt;a rel=&quot;external&quot; href=&quot;https://events.mlh.com/events/15488-hacktoberfest-hack-day-prayagraj-x-computer-coding-club-mnnit&quot;&gt;events.mlh.com/events/15488-hacktoberfest-hack-day-prayagraj-x-computer-coding-club-mnnit&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Event Photos (All Events Archive): &lt;a rel=&quot;external&quot; href=&quot;https://drive.google.com/drive/folders/1uAFcotMet5t0ScDa2qeXP2rS1Ngcd4_X?usp=sharing&quot;&gt;Google Drive Photo Archive&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Follow CC Club on Instagram: &lt;a rel=&quot;external&quot; href=&quot;https://www.instagram.com/cc.club.mnnit/&quot;&gt;@cc.club.mnnit&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+        
+    </entry>
+    <entry xml:lang="en">
         <title>CodeSangam 2026</title>
         <published>2026-10-21T00:00:00+00:00</published>
         <updated>2026-10-21T00:00:00+00:00</updated>
