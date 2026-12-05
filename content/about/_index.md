@@ -19,21 +19,21 @@ toc_expand = true
 Our mission is to try our best to spread this passion and interest in technology and innovation through computer science among the student community of MNNIT and beyond.
 
 To achieve this, we organize a bunch of events which includes:
-- **CC Classes**
-- **Alumni-Industry Connect Sessions**
-- **Hack36** (Flagship Hackathon)
-- **Codesangam**
-- **OPC**, **Weekend of Code**, **Turing's Playground**, etc.
+- **[CC Classes](@/events/programs/cc-classes.md)**
+- **[Alumni-Industry Connect Sessions](@/events/programs/alumni-connect.md)**
+- **[Hack36](@/events/2025/hack36.md)** (Flagship Hackathon)
+- **[Codesangam](@/events/2026/codesangam.md)**
+- **[OPC](@/events/2026/opc.md)**, **[Weekend of Code](@/events/2026/weekend-of-code.md)**, **Turing's Playground**, etc.
 
 ---
 
 ## Our History
 
-The club was **informally formed in 2010** wherein a group of students at MNNIT decided to spread the love for competitive programming among their peers. This decision eventually led to MNNIT being known for its **CP Culture** and MNNIT Teams reaching **ICPC Asia-West Finals**.
+The club was **informally formed in 2010** wherein a group of students at MNNIT decided to spread the love for competitive programming among their peers. This decision eventually led to MNNIT being known for its **[CP Culture](@/roadmaps/competitive-programming.md)** and MNNIT Teams reaching **[ICPC Asia-West Finals](@/events/2026/icpc-2026.md)**.
 
 In **2014**, CC Club became an official technical club and **Dr. Shashank Srivastava** became our first Faculty Coordinator.
 
-As time passed, **Web Dev, AI, Blockchain** and many other aspects of technology were included. By the **Batch 2018**, the flagship hackathon of MNNIT - **Hack36** was started, which has grown its own name and fame over the time.
+As time passed, **[Web Dev](@/roadmaps/web-development.md), [AI](@/roadmaps/machine-learning.md), [Blockchain](@/roadmaps/blockchain.md)** and many other aspects of technology were included. By the **Batch 2018**, the flagship hackathon of MNNIT - **[Hack36](@/events/2025/hack36.md)** was started, which has grown its own name and fame over the time.
 
 ---
 
@@ -60,6 +60,6 @@ The vision of CC Representatives is that it is their duty to **give back to the 
 
 ### Get in Touch
 
-Feel free to contact any of the team members! :)
+Feel free to contact any of the [team members](@/team/_index.md), or reach us through the [contact page](@/contact/_index.md)! :)
 
 **Good Luck.**
