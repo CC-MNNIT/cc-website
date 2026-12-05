@@ -21,7 +21,7 @@ System design is the work of deciding how the pieces of a software system fit to
 This roadmap is designed by the **Computer Coding Club (CC), MNNIT Allahabad** to take you from "I can build a CRUD app" to "I can design, defend, and debug a real backend." It is equally useful for placement interviews, where HLD and LLD rounds are now standard for SDE roles, and for your first internship, where you will be asked to build something that has to stay up.
 
 {% <alert_info> %}
-**Where the deep content lives**: each module below gives you the core ideas, then links to the matching lessons and a capstone walkthrough on **[Archon](https://archon.ayushjadaun.com/system-design/course)**, an open engineering knowledge base written by CC member [Ayush Jadaun](https://github.com/ayush-jadaun). The modules here follow Archon's System Design and LLD courses in the same order, and Archon tracks your lesson progress if you work through them there.
+**Where the deep content lives**: each module below gives you the core ideas, then links to the matching lessons and a capstone walkthrough on **[Archon](https://archon.ayushjadaun.com/system-design/course)**, a free and open-source engineering knowledge base. The modules here follow Archon's System Design and LLD courses in the same order, and Archon tracks your lesson progress if you work through them there.
 {% </alert_info> %}
 
 ---
@@ -888,7 +888,7 @@ Reading hours come from the lesson times in Archon's courses (about 21 hours for
 
 ## 16. Curated Resources
 
-**Start here (by a CC member)**
+**Start here (free and open source)**
 
 {{<pretty_link url="https://archon.ayushjadaun.com/system-design/course" title="Archon: System Design Course" description="The 11-module course this roadmap follows, with ordered lessons, a capstone walkthrough per module, and progress tracking." />}}
 
