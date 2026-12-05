@@ -553,3 +553,56 @@
         word-break: break-word;
     }
 }
+/* --- Related posts (end of a blog post) --- */
+.related-posts-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin-top: 0;
+    margin-bottom: 1rem;
+    color: var(--color-base-content);
+}
+
+.related-posts-list {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    margin-bottom: 0;
+}
+
+/* Undo the vendor `main ul li` arrow bullets inside the card grid */
+.related-posts-list > li {
+    margin-bottom: 0;
+    padding-left: 0;
+}
+
+.related-posts-list > li::before {
+    content: none;
+}
+
+.related-post {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 100%;
+    padding: 0.875rem 1rem;
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 15%, transparent);
+    border-radius: 0.5rem;
+    text-decoration: none;
+    transition: border-color 0.2s;
+}
+
+.related-post:hover,
+.related-post:focus-visible {
+    border-color: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+}
+
+.related-post-title {
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-base-content);
+}
+
+.related-post-meta {
+    font-size: 0.8125rem;
+    color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+}

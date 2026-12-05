@@ -33,9 +33,14 @@
             <span>•</span>
             <span>{{ page.date | date(format="%b %d, %Y") }}</span>
             {% endif %}
-            {% if page.extra.reading_time %}
+            {% if page.updated and page.updated != page.date %}
             <span>•</span>
-            <span>{{ page.extra.reading_time }} min read</span>
+            <span>Updated {{ page.updated | date(format="%b %d, %Y") }}</span>
+            {% endif %}
+            {% set rt = page.extra.reading_time | default(value=page.reading_time) %}
+            {% if rt %}
+            <span>•</span>
+            <span>{{ rt }} min read</span>
             {% endif %}
         </div>
         {% elif page.extra.author is defined and page.extra.author %}
@@ -75,9 +80,14 @@
             <span>•</span>
             <span>{{ page.date | date(format="%b %d, %Y") }}</span>
             {% endif %}
-            {% if page.extra.reading_time %}
+            {% if page.updated and page.updated != page.date %}
             <span>•</span>
-            <span>{{ page.extra.reading_time }} min read</span>
+            <span>Updated {{ page.updated | date(format="%b %d, %Y") }}</span>
+            {% endif %}
+            {% set rt = page.extra.reading_time | default(value=page.reading_time) %}
+            {% if rt %}
+            <span>•</span>
+            <span>{{ rt }} min read</span>
             {% endif %}
         </div>
         {% endif %}
@@ -120,6 +130,35 @@
         </div>
         {% endif %}
     </div>
+    {% endif %}
+
+    {# Related posts: other blog posts sharing tags, most shared tags first, then newest #}
+    {% set my_tags = page.taxonomies.tags | default(value=[]) %}
+    {% if my_tags and page.relative_path is starting_with(pat="blog/") %}
+        {% set_global related = [] %}
+        {% set blog_section = get_section(path="blog/_index.md") %}
+        {% for s in blog_section.subsections %}
+            {% set year_section = get_section(path=s) %}
+            {% for p in year_section.pages %}
+                {% if p.permalink != page.permalink %}
+                    {% set shared = [t for t in p.taxonomies.tags | default(value=[]) if t in my_tags] | length %}
+                    {% if shared > 0 %}{% set_global related = [...related, {"score": shared, "p": p}] %}{% endif %}
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+        {% if related %}
+        <nav class="related-posts not-prose mt-8 pt-6 border-t border-gray-500/15" aria-label="Related posts">
+            <h2 class="related-posts-title">Related posts</h2>
+            <ul class="related-posts-list">
+                {% for r in related | sort(attribute="score") | reverse %}{% if loop.index <= 3 %}
+                <li><a href="{{ r.p.permalink | safe }}" class="related-post">
+                    <span class="related-post-title">{{ r.p.title }}</span>
+                    <span class="related-post-meta">{{ r.p.date | date(format="%b %d, %Y") }} • {{ r.p.reading_time }} min read</span>
+                </a></li>
+                {% endif %}{% endfor %}
+            </ul>
+        </nav>
+        {% endif %}
     {% endif %}
 
     {% if config.extra.edit_url %}
