@@ -1,0 +1,2517 @@
+
+<!DOCTYPE html>
+
+<html lang="en" style="background-color: #0f172a;">
+
+<head>
+    
+        
+    
+    
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Resource Hints for better performance -->
+    
+
+    <!-- Initialize theme and brightness before CSS loads to prevent FOUC -->
+    <script>
+        (function() {
+            // Migrate legacy saved theme values to the current identifiers
+            try {
+                var legacy = localStorage.getItem('theme');
+                if (legacy === 'goyo-dark' || legacy === 'goyo-light') {
+                    localStorage.setItem('theme', legacy === 'goyo-dark' ? 'cc-dark' : 'cc-light');
+                }
+            } catch (e) {}
+            // Theme mapping - user-facing names are the theme identifiers
+            var themeMapping = { "cc-dark": "cc-dark", "cc-light": "cc-light" };
+            
+            
+            
+            
+                
+                
+                
+                
+            
+            // Get default values from config
+            var defaultColorset = "dark";
+            var darkBrightness = "normal";
+            var lightBrightness = "normal";
+            var themeMap = { "dark": "cc-dark", "light": "cc-light" };
+            var fallbackTheme = themeMap[defaultColorset] || "cc-dark";
+            
+            // Expose brightness config for global use (e.g., js/theme.js)
+            window.darkBrightness = darkBrightness;
+            window.lightBrightness = lightBrightness;
+            
+            // Get theme from localStorage (may throw when storage is blocked) or use fallback
+            window.getSavedTheme = function () { try { return localStorage.getItem('theme'); } catch (e) { return null; } };
+            var currentUserTheme = window.getSavedTheme() || fallbackTheme;
+            var actualTheme = themeMapping[currentUserTheme] || currentUserTheme;
+            
+            // Determine brightness based on current theme
+            var currentBrightness = (currentUserTheme === "cc-dark") ? darkBrightness : lightBrightness;
+            
+            // Set theme and brightness attributes immediately
+            document.documentElement.setAttribute("data-theme", actualTheme);
+            document.documentElement.setAttribute("data-brightness", currentBrightness);
+        })();
+    </script>
+
+    <style>
+        
+        
+        
+            
+            
+            
+        
+        
+            
+            @font-face {
+                font-family: "Pretendard-Regular";
+                src: url('https://cc-club.in/fonts/Pretendard-Regular.woff') format("woff");
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+            }
+            body {
+                font-family: "Pretendard-Regular", sans-serif;
+            }
+        
+    </style>
+
+    
+        <meta name="description" content="A practical guide to designing backends that scale and survive failure: estimation, databases, caching, networking, APIs, messaging, distributed data, coordination, reliability, architecture, low-level design, and the HLD/LLD interview method." />
+    
+
+    <title>System Design Roadmap | Computer Coding Club</title>
+
+    
+    
+
+      <!-- SEO: Open Graph / Twitter Card -->
+      <meta property="og:title" content="System Design Roadmap | Computer Coding Club" />
+      <meta property="og:description" content="A practical guide to designing backends that scale and survive failure: estimation, databases, caching, networking, APIs, messaging, distributed data, coordination, reliability, architecture, low-level design, and the HLD/LLD interview method." />
+      <meta property="og:url" content="https://cc-club.in/roadmaps/system-design/" />
+      <link rel="canonical" href="https://cc-club.in/roadmaps/system-design/" />
+      <meta property="og:type" content="website" />
+      
+      <meta property="og:image" content="https://cc-club.in/icons/cclogo.png" />
+      
+
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content="System Design Roadmap" />
+      <meta name="twitter:description" content="A practical guide to designing backends that scale and survive failure: estimation, databases, caching, networking, APIs, messaging, distributed data, coordination, reliability, architecture, low-level design, and the HLD/LLD interview method." />
+      
+      
+      
+          
+          
+      
+      
+      <meta name="twitter:site" content="@ccclub_mnnit" />
+      
+      
+      <meta name="twitter:creator" content="@ccclub_mnnit" />
+      
+      
+      <meta name="twitter:image" content="https://cc-club.in/icons/cclogo.png" />
+      
+
+      <!-- Browser address bar color -->
+      <meta name="theme-color" content="#0f172a">
+
+      <!-- Favicon -->
+      <link rel="icon" type="image/png" href="https://cc-club.in/icons/favicon-96x96.png" sizes="96x96" />
+      <link rel="icon" type="image/svg+xml" href="https://cc-club.in/icons/favicon.svg" />
+      <link rel="shortcut icon" href="https://cc-club.in/icons/favicon.ico" />
+      <link rel="apple-touch-icon" sizes="180x180" href="https://cc-club.in/icons/apple-touch-icon.png" />
+      <link rel="manifest" href="https://cc-club.in/icons/site.webmanifest" />
+
+      <!-- CSS -->
+    <link rel="stylesheet" href="https://cc-club.in/css/site.css">
+    
+    <!-- Preload critical fonts -->
+    <link rel="preload" href="https://cc-club.in/fonts/Pretendard-Regular.woff" as="font" type="font/woff" crossorigin>
+
+    <!-- Defer non-critical scripts -->
+    <script defer src="https://cc-club.in/js/copy_code.js"></script>
+    <script defer src="https://cc-club.in/js/copy_heading_link.js"></script>
+    
+    <!-- Lazy load Mermaid and KaTeX - only when needed -->
+    <script>
+        // Lazy load KaTeX and Mermaid when needed
+        window.addEventListener('DOMContentLoaded', function() {
+            // Check for both KaTeX inline and block elements in one pass
+            var katexInlineElements = document.querySelectorAll('.katex-inline');
+            var katexBlockElements = document.querySelectorAll('.katex-block');
+            var hasKatex = katexInlineElements.length > 0 || katexBlockElements.length > 0;
+            var hasMermaid = document.querySelector('.mermaid');
+            
+            // Load KaTeX if math elements are present
+            if (hasKatex) {
+                // Load KaTeX CSS first
+                var katexCSS = document.createElement('link');
+                katexCSS.rel = 'stylesheet';
+                katexCSS.href = 'https://cc-club.in/css/katex.min.css';
+                document.head.appendChild(katexCSS);
+                
+                // Load KaTeX JS
+                var katexScript = document.createElement('script');
+                katexScript.src = 'https://cc-club.in/js/katex.min.js';
+                katexScript.onload = function() {
+                    // Render inline elements
+                    katexInlineElements.forEach(function(elem) {
+                        var texContent = elem.textContent || elem.innerText;
+                        try {
+                            katex.render(texContent, elem, { 
+                                throwOnError: false,
+                                displayMode: false
+                            });
+                        } catch(e) {
+                            console.error('KaTeX render error:', e);
+                        }
+                    });
+                    
+                    // Render block elements
+                    katexBlockElements.forEach(function(elem) {
+                        var texContent = elem.textContent || elem.innerText;
+                        try {
+                            katex.render(texContent, elem, { 
+                                throwOnError: false,
+                                displayMode: true
+                            });
+                        } catch(e) {
+                            console.error('KaTeX render error:', e);
+                        }
+                    });
+                };
+                document.head.appendChild(katexScript);
+            }
+            
+            // Load Mermaid if diagram elements are present
+            if (hasMermaid) {
+                var mermaidScript = document.createElement('script');
+                mermaidScript.src = 'https://cc-club.in/js/mermaid.min.js';
+                mermaidScript.onload = function() {
+                    // Initialize Mermaid after loading
+                    if (typeof window.initMermaid === 'function') {
+                        window.initMermaid();
+                    }
+                };
+                document.head.appendChild(mermaidScript);
+            }
+        });
+    </script>
+
+    
+    
+
+    <style>
+        /* Desktop Sidebar Animation */
+        @media (min-width: 1024px) {
+            /* Only apply fixed width when drawer is in open mode (sidebar visible) */
+            .lg\:drawer-open #sidebar {
+                width: 17rem; /* w-72 default */
+                transition: width 300ms cubic-bezier(0.4, 0, 0.2, 1), border-width 300ms ease;
+                white-space: nowrap;
+            }
+            
+            .lg\:drawer-open #sidebar.sidebar-closed {
+                width: 0;
+                border-right-width: 0;
+            }
+            
+            /* For overlay mode on desktop (landing page), ensure full width for overlay */
+            .drawer:not(.lg\:drawer-open) #sidebar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+
+<!-- Search Modal -->
+<input type="checkbox" id="search-modal" class="modal-toggle" />
+<div class="modal modal-middle">
+    <div class="modal-box relative max-w-2xl p-0 bg-base-100 shadow-2xl">
+        <label for="search-modal" class="btn btn-sm btn-circle btn-ghost absolute right-4 top-4 z-10">✕</label>
+        <div class="search-container">
+            <!-- Search Input Container -->
+            <div class="search-input-container px-6 pt-6 pb-4 border-b border-base-300/30">
+                <div class="relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="search-icon absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-base-content/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input id="search" type="search" placeholder="Search documentation..." class="search-input w-full pl-12 pr-4 py-3 text-base bg-transparent border-0 focus:outline-none focus:ring-0 text-base-content placeholder:text-base-content/40">
+                </div>
+            </div>
+            <!-- Search Results Container -->
+            <div class="search-results-container px-2 py-2 h-96 overflow-y-auto">
+                <div class="search-results__header px-4 py-2 text-xs text-base-content/60"></div>
+                <ul class="search-results__items space-y-1"></ul>
+            </div>
+            <!-- Search Footer -->
+            <div class="search-footer px-6 py-3 border-t border-base-300/30 flex items-center justify-end gap-4 text-xs text-base-content/50">
+                <div class="flex items-center gap-1">
+                    <kbd class="kbd kbd-xs">↑</kbd>
+                    <kbd class="kbd kbd-xs">↓</kbd>
+                    <span>to navigate</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <kbd class="kbd kbd-xs">↵</kbd>
+                    <span>to select</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <kbd class="kbd kbd-xs">esc</kbd>
+                    <span>to close</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+    
+    
+    
+    <div class="drawer lg:drawer-open">
+        <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+        <div class="drawer-content flex flex-col pt-16">
+            
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="navbar opacity-95 fixed top-0 left-0 right-0 z-50 h-16 border-b border-gray-500/15 backdrop-blur-3xl">
+    <!-- Mobile hamburger (and Desktop on Root Page) -->
+    <div class="flex-none lg:hidden">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost" aria-label="Open menu">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                class="inline-block w-5 h-5 stroke-current">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16">
+                </path>
+            </svg>
+        </label>
+    </div>
+    <!-- Desktop sidebar toggle -->
+    
+    <div class="flex-none hidden lg:block">
+        <button id="desktop-sidebar-toggle" class="btn btn-square btn-ghost" aria-label="Toggle sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                class="inline-block w-5 h-5 stroke-current">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16">
+                </path>
+            </svg>
+        </button>
+    </div>
+    
+    <!-- Logo -->
+    <div class="flex-1">
+        <a href="https://cc-club.in"
+            class="btn btn-ghost hover:animate-pulse hover:bg-transparent hover:border-transparent normal-case text-xl logo-link"
+            style="background: linear-gradient(135deg, #9ca3af, #6b7280); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: bold; font-size: 1.5rem;">
+            
+            <img src="https://cc-club.in/images/logo/cclogo.webp" alt="CC Club"
+                class="h-18 w-auto" style="padding: 10px;"  />
+            
+        </a>
+    </div>
+    <!-- Desktop AND Mobile Menu - Theme toggle always visible -->
+    <div class="flex-none flex lg:flex">
+        <ul class="menu menu-horizontal px-1 items-center">
+            <!-- Desktop navigation items (hidden on mobile) -->
+            <div class="hidden lg:flex lg:contents">
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/about">
+                            
+                            <i class="fa-solid fa-circle-info"></i>
+                            About
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/blog">
+                            
+                            <i class="fa-solid fa-blog"></i>
+                            Blog
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/events">
+                            
+                            <i class="fa-solid fa-calendar-days"></i>
+                            Events
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                    <a class="btn btn-ghost hover:no-underline "
+                        href="https://drive.google.com/file/d/1f7eJdgjX0p9CanHlK5bGkmdARIa4ErHZ/view" target="_blank" rel="noopener noreferrer">
+                        
+                            <i class="fa-solid fa-calendar-check"></i>
+                            Calendar
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/projects">
+                            
+                            <i class="fa-solid fa-code-branch"></i>
+                            Projects
+                        </a>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/roadmaps">
+                            
+                            <i class="fa-solid fa-route"></i>
+                            Roadmaps
+                        </a>
+                </li>
+                
+                
+                
+                <li class="dropdown dropdown-end">
+                    <div tabindex="0" role="button" class="btn btn-ghost">
+                        <i class="fa-solid fa-users"></i>
+                        Community
+                        <svg class="inline w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7">
+                            </path>
+                        </svg>
+                    </div>
+                    <ul tabindex="0"
+                        class="dropdown-content menu bg-base-100 border border-gray-500/15 rounded-box z-1 p-2 shadow-sm">
+                        
+                        
+                        <li>
+                            
+                                <a class="btn btn-ghost hover:no-underline "
+                                    href="https://cc-club.in/team">
+                                    
+                                    <i class="fa-solid fa-user-group"></i>
+                                    Current Team
+                                </a>
+                        </li>
+                        
+                    </ul>
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                <li>
+                    
+                        <a class="btn btn-ghost hover:no-underline "
+                            href="https://cc-club.in/contact">
+                            
+                            <i class="fa-solid fa-envelope"></i>
+                            Contact
+                        </a>
+                </li>
+                
+                
+                
+
+                
+            </div>
+
+            
+            
+            
+            
+            <li class="flex items-center">
+                <label class="swap swap-rotate btn btn-ghost btn-circle">
+                    <input type="checkbox" class="theme-controller" value="cc-dark" aria-label="Toggle dark mode" />
+                    <svg class="swap-off h-5 w-5 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path
+                            d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Zm0,9A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z" />
+                    </svg>
+                    <svg class="swap-on h-5 w-5 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path
+                            d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z" />
+                    </svg>
+                </label>
+            </li>
+            
+        </ul>
+    </div>
+</div>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const currentPath = window.location.pathname;
+
+        const navLinks = document.querySelectorAll('.navbar a[href]:not(.logo-link)');
+
+        navLinks.forEach(link => {
+            const linkPath = new URL(link.href).pathname;
+            if (link.classList.contains('active-nav')) {
+                return;
+            }
+
+            let isActive = false;
+
+            if (linkPath === '/') {
+                isActive = (currentPath === '/' || currentPath === '');
+            } else {
+                isActive = currentPath.startsWith(linkPath);
+            }
+
+            if (isActive) {
+                link.classList.add('active-nav');
+            } else {
+                link.classList.remove('active-nav');
+            }
+        });
+    });
+</script>
+
+
+
+            
+            
+            
+            
+                
+            
+
+            
+            <div class="p-8 w-full flex justify-center">
+                <div class="w-full max-w-7xl lg:grid lg:grid-cols-[1fr_250px] lg:gap-8">
+                    <main class="prose w-full">
+            
+                        
+    <div class="mb-12 pb-4 border-b border-gray-500/15">
+        <h1 class="flex flex-wrap items-center gap-3">
+            System Design Roadmap
+            
+                <span class="text-sm font-normal px-2 py-0.5 border border-gray-500/30 rounded">ARCHITECTURE</span>
+            
+        </h1>
+        <p class="text-gray-500">A practical guide to designing backends that scale and survive failure: estimation, databases, caching, networking, APIs, messaging, distributed data, coordination, reliability, architecture, low-level design, and the HLD/LLD interview method.</p>
+        
+    </div>
+    <p>System design is the work of deciding how the pieces of a software system fit together: which components exist, how data flows between them, where it is stored, and what happens when something breaks. Writing a correct function is a coding problem. Keeping that function correct when it runs on 40 machines, behind a load balancer, talking to a database that occasionally stalls, is a design problem.</p>
+<p>This roadmap is designed by the <strong>Computer Coding Club (CC), MNNIT Allahabad</strong> to take you from "I can build a CRUD app" to "I can design, defend, and debug a real backend." It is equally useful for placement interviews, where HLD and LLD rounds are now standard for SDE roles, and for your first internship, where you will be asked to build something that has to stay up.</p>
+<div role="alert" class="alert alert-info alert-soft"><div><p><strong>Where the deep content lives</strong>: each module below gives you the core ideas, then links to the matching lessons and a capstone walkthrough on <strong><a rel="external" href="https://archon.ayushjadaun.com/system-design/course">Archon</a></strong>, an open engineering knowledge base written by CC member <a rel="external" href="https://github.com/ayush-jadaun">Ayush Jadaun</a>. The modules here follow Archon's System Design and LLD courses in the same order, and Archon tracks your lesson progress if you work through them there.</p>
+</div></div>
+<hr />
+<h2 id="1-orientation">1. Orientation</h2>
+<h3 id="1-1-what-system-design-actually-covers">1.1 What System Design Actually Covers</h3>
+<p>Every design question is a trade-off between a handful of properties. You cannot maximise all of them, so the job is to pick deliberately and explain why.</p>
+<table><thead><tr><th style="text-align: left">Property</th><th style="text-align: left">The Question</th><th style="text-align: left">Typical Lever</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>Scalability</strong></td><td style="text-align: left">Can it handle 10x the load?</td><td style="text-align: left">Horizontal scaling, sharding, caching</td></tr>
+<tr><td style="text-align: left"><strong>Availability</strong></td><td style="text-align: left">Is it up when users need it?</td><td style="text-align: left">Replication, redundancy, failover</td></tr>
+<tr><td style="text-align: left"><strong>Latency</strong></td><td style="text-align: left">How fast does one request finish?</td><td style="text-align: left">Caching, CDNs, async processing, data locality</td></tr>
+<tr><td style="text-align: left"><strong>Consistency</strong></td><td style="text-align: left">Does every reader see the latest write?</td><td style="text-align: left">Replication mode, quorums, transactions</td></tr>
+<tr><td style="text-align: left"><strong>Durability</strong></td><td style="text-align: left">Does written data survive crashes?</td><td style="text-align: left">Replication, write-ahead logs, backups</td></tr>
+<tr><td style="text-align: left"><strong>Cost &amp; Simplicity</strong></td><td style="text-align: left">Can a small team run it?</td><td style="text-align: left">Fewer moving parts, managed services</td></tr>
+</tbody></table>
+<h3 id="1-2-hld-vs-lld">1.2 HLD vs. LLD</h3>
+<ul>
+<li><strong>High-Level Design (HLD)</strong>: boxes and arrows. Services, databases, caches, queues, and how requests flow between them. Interview prompts sound like "Design a URL shortener" or "Design a chat app." Modules 1-11 cover HLD.</li>
+<li><strong>Low-Level Design (LLD)</strong>: classes and interfaces inside one service. Object modelling, design patterns, clean extensible code. Prompts sound like "Design a parking lot" or "Design Splitwise." Module 12 covers LLD.</li>
+</ul>
+<p>Most Indian product companies run one round of each for SDE-1 and above. Service companies and early internship rounds lean towards LLD and OOP.</p>
+<h3 id="1-3-where-are-you-starting-from">1.3 Where Are You Starting From?</h3>
+<pre class="mermaid border border-gray-500/15">
+graph TD
+    Start["Your Starting Point"] --> T1["Track A: 2nd year, built a few CRUD apps"]
+    Start --> T2["Track B: Placement season in 3 months"]
+    Start --> T3["Track C: Intern or new grad shipping real backends"]
+
+    T1 --> R1["Modules 1-6 in order, one small project per building block"]
+    T2 --> R2["All 11 HLD modules at speed, Module 12 in parallel, then mocks"]
+    T3 --> R3["Modules 6-10 and the Pulse case study. Read DDIA alongside work"]
+</pre>
+<div role="alert" class="alert alert-warning alert-soft"><div><p><strong>Memorising "the answer" to <em>Design Twitter</em> does not work.</strong> Interviewers change one constraint and watch what you do. Learn the building blocks and their trade-offs until you can derive a design from requirements. Treat case studies as practice problems for that skill, not scripts to recite.</p>
+</div></div>
+<hr />
+<h2 id="2-module-1-foundations-scaling-estimation">2. Module 1: Foundations, Scaling &amp; Estimation</h2>
+<p><strong>Goal</strong>: trace a request from browser to server, explain why one server stops being enough, and size a system with back-of-the-envelope numbers.</p>
+<h3 id="2-1-the-request-path">2.1 The Request Path</h3>
+<p>You should be able to narrate this end to end, because every component in later modules sits somewhere on this path.</p>
+<pre class="mermaid border border-gray-500/15">
+graph LR
+    B["Browser"] -->|"1. DNS lookup"| D["DNS Resolver"]
+    D -->|"IP address"| B
+    B -->|"2. TCP + TLS handshake"| CDN["CDN Edge"]
+    CDN -->|"3. cache miss"| LB["Load Balancer"]
+    LB --> S1["App Server 1"]
+    LB --> S2["App Server 2"]
+    S1 --> C[("Cache")]
+    S1 --> DB[("Database")]
+</pre>
+<h3 id="2-2-from-one-server-to-a-million-users">2.2 From One Server to a Million Users</h3>
+<p>The classic scaling story, in the order you usually need each step:</p>
+<ol>
+<li><strong>One box</strong> runs the app and the database. Fine for a college project.</li>
+<li><strong>Separate the database</strong> onto its own machine so app and data scale independently.</li>
+<li><strong>Make app servers stateless</strong> (sessions in Redis or a signed token), then put several behind a <strong>load balancer</strong>. This is horizontal scaling.</li>
+<li><strong>Add a cache</strong> for hot reads and a <strong>CDN</strong> for static assets.</li>
+<li><strong>Add read replicas</strong> when reads still overwhelm the database.</li>
+<li><strong>Move slow work to queues</strong> so requests return quickly.</li>
+<li><strong>Shard the data</strong> only when one database can no longer take the writes or hold the data.</li>
+</ol>
+<p><strong>Vertical scaling</strong> (a bigger machine) is simpler and often enough for longer than you would expect. <strong>Horizontal scaling</strong> (more machines) has no hard ceiling but requires stateless services and changes how you handle data.</p>
+<h3 id="2-3-requirements-come-first">2.3 Requirements Come First</h3>
+<p>Split every problem into <strong>functional requirements</strong> (what the system does: "users can shorten a URL") and <strong>non-functional requirements</strong> (how well it does it: "redirects in under 50 ms at p99, 99.99% available, links never lost"). Non-functional requirements drive almost every design decision, so pin them down with numbers.</p>
+<h3 id="2-4-latency-numbers-worth-memorising">2.4 Latency Numbers Worth Memorising</h3>
+<p>Exact values change with hardware. The <strong>orders of magnitude</strong> are what matter, because they tell you where time goes.</p>
+<table><thead><tr><th style="text-align: left">Operation</th><th style="text-align: left">Approximate Time</th></tr></thead><tbody>
+<tr><td style="text-align: left">L1 cache reference</td><td style="text-align: left">~1 ns</td></tr>
+<tr><td style="text-align: left">Main memory reference</td><td style="text-align: left">~100 ns</td></tr>
+<tr><td style="text-align: left">Read 1 MB sequentially from memory</td><td style="text-align: left">~10-50 µs</td></tr>
+<tr><td style="text-align: left">SSD random read</td><td style="text-align: left">~100 µs</td></tr>
+<tr><td style="text-align: left">Round trip within the same datacenter</td><td style="text-align: left">~0.5 ms</td></tr>
+<tr><td style="text-align: left">Redis <code>GET</code> over the network (same region)</td><td style="text-align: left">~0.5-1 ms</td></tr>
+<tr><td style="text-align: left">Read 1 MB sequentially from SSD</td><td style="text-align: left">~1 ms</td></tr>
+<tr><td style="text-align: left">Spinning-disk seek</td><td style="text-align: left">~10 ms</td></tr>
+<tr><td style="text-align: left">Round trip India ↔ US East</td><td style="text-align: left">~200-250 ms</td></tr>
+</tbody></table>
+<p>Three takeaways that drive most designs:</p>
+<ol>
+<li>Memory is roughly 1,000x faster than a network hop, which is why caches exist.</li>
+<li>A network round trip inside a datacenter costs about as much as reading 1 MB from SSD, so <strong>batching</strong> requests matters more than micro-optimising code.</li>
+<li>Cross-continent round trips are slow and physics will not fix that, which is why CDNs and regional deployments exist.</li>
+</ol>
+<h3 id="2-5-back-of-the-envelope-estimation">2.5 Back-of-the-Envelope Estimation</h3>
+<p>Interviewers want to see that your numbers are in the right ballpark and that they change your design. Round aggressively.</p>
+<p><strong>Constants to remember</strong>: 1 day ≈ 86,400 s ≈ <strong>10⁵ s</strong>. 1 month ≈ 2.5 × 10⁶ s. 1 million requests/day ≈ <strong>12 requests/s</strong>. Peak traffic is typically 2-5x average.</p>
+<p><strong>Worked example: a URL shortener with 100 million new links per month.</strong></p>
+<ul>
+<li><strong>Writes</strong>: 100M / 2.5M s ≈ <strong>40 writes/s</strong> average, maybe 200/s at peak. One database handles this easily.</li>
+<li><strong>Reads</strong>: assume a 100:1 read:write ratio, so <strong>~4,000 redirects/s</strong>, peaking near 20,000/s. This is the number that shapes the design: a read-heavy workload means caching matters most.</li>
+<li><strong>Storage</strong>: ~500 bytes per row × 100M/month × 12 × 5 years ≈ 6 × 10⁹ rows × 500 B ≈ <strong>3 TB</strong>. Fits on one large database, but plan for a key-value store or sharding.</li>
+<li><strong>Keyspace</strong>: 7 characters of base62 gives 62⁷ ≈ <strong>3.5 trillion</strong> codes, far more than the 6 billion needed.</li>
+</ul>
+<div role="alert" class="alert alert-success alert-soft"><div><p><strong>Interview habit</strong>: end every estimate with a sentence that connects it to the design, such as "4,000 reads/s with a hot head of popular links, so I'll put a cache in front of the database and expect a high hit rate."</p>
+</div></div>
+<h3 id="2-6-capstone-sketch-url-shortener">2.6 Capstone Sketch: URL Shortener</h3>
+<pre class="mermaid border border-gray-500/15">
+graph LR
+    U["User"] --> LB["Load Balancer"]
+    LB --> API["Shortener API"]
+    API --> C[("Redis cache<br/>code → URL")]
+    API --> DB[("Key-value / SQL<br/>code → URL")]
+    API -.->|"click event"| Q["Queue"] --> AN[("Analytics store")]
+</pre>
+<ul>
+<li><strong>Code generation</strong>: hashing the URL (collisions need handling) vs. a counter encoded in base62 (needs a distributed ID source, and codes are guessable unless shuffled) vs. pre-generated random keys handed out to servers in batches.</li>
+<li><strong>Redirect type</strong>: <code>301</code> is cached by browsers (fewer hits, worse analytics); <code>302</code> sends every click through you.</li>
+<li><strong>Analytics</strong> must not slow redirects, so emit click events to a queue and aggregate them asynchronously.</li>
+</ul>
+<h4 id="go-deeper-on-archon">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/fundamentals/how-the-internet-works">How the Internet Works</a> (20 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/fundamentals/requirements">Requirements: Functional vs Non-Functional</a> (30 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/fundamentals/zero-to-million-users">Zero to a Million Users</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/interview/estimation-cheat-sheet">Estimation Cheat Sheet</a> (10 min) and <a rel="external" href="https://archon.ayushjadaun.com/system-design/fundamentals/estimation-practice">Estimation Practice</a> (15 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/url-shortener">Design a URL Shortener</a></li>
+</ul>
+<hr />
+<h2 id="3-module-2-storage-databases">3. Module 2: Storage &amp; Databases</h2>
+<p><strong>Goal</strong>: pick the right database for a workload, explain how it stores and indexes data on disk, and design a schema around access patterns.</p>
+<h3 id="3-1-picking-a-family">3.1 Picking a Family</h3>
+<table><thead><tr><th style="text-align: left">Family</th><th style="text-align: left">Examples</th><th style="text-align: left">Good At</th><th style="text-align: left">Weak At</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>Relational (SQL)</strong></td><td style="text-align: left">PostgreSQL, MySQL</td><td style="text-align: left">Transactions, joins, constraints, flexible queries</td><td style="text-align: left">Horizontal write scaling needs extra work</td></tr>
+<tr><td style="text-align: left"><strong>Key-value</strong></td><td style="text-align: left">Redis, DynamoDB</td><td style="text-align: left">Very fast lookups by key, simple scaling</td><td style="text-align: left">Queries by anything other than the key</td></tr>
+<tr><td style="text-align: left"><strong>Wide-column</strong></td><td style="text-align: left">Cassandra, ScyllaDB, Bigtable</td><td style="text-align: left">Massive write throughput, time-ordered data per partition</td><td style="text-align: left">Ad-hoc queries, joins, transactions</td></tr>
+<tr><td style="text-align: left"><strong>Document</strong></td><td style="text-align: left">MongoDB</td><td style="text-align: left">Nested, evolving shapes read as a whole</td><td style="text-align: left">Cross-document transactions and joins (possible, not natural)</td></tr>
+<tr><td style="text-align: left"><strong>Columnar / OLAP</strong></td><td style="text-align: left">ClickHouse, BigQuery, Snowflake</td><td style="text-align: left">Aggregations over billions of rows</td><td style="text-align: left">Single-row updates, high-QPS point lookups</td></tr>
+<tr><td style="text-align: left"><strong>Search</strong></td><td style="text-align: left">Elasticsearch, OpenSearch</td><td style="text-align: left">Full-text search, relevance, faceting</td><td style="text-align: left">Being the primary source of truth</td></tr>
+<tr><td style="text-align: left"><strong>Graph</strong></td><td style="text-align: left">Neo4j</td><td style="text-align: left">Multi-hop relationship queries</td><td style="text-align: left">Everything else</td></tr>
+</tbody></table>
+<div role="alert" class="alert alert-info alert-soft"><div><p><strong>Default to PostgreSQL.</strong> It handles far more than most student projects and startups ever need, and it is easier to move a well-modelled Postgres schema to something specialised later than the reverse. Reach for another store when you can name the specific access pattern Postgres handles badly.</p>
+</div></div>
+<h3 id="3-2-how-databases-store-and-find-data">3.2 How Databases Store and Find Data</h3>
+<ul>
+<li><strong>B-trees</strong> (most SQL databases) keep sorted pages on disk and update them in place. Reads and range scans are fast.</li>
+<li><strong>LSM-trees</strong> (Cassandra, RocksDB, ScyllaDB) buffer writes in memory, flush them as sorted immutable files, and merge those files in the background (compaction). Writes are fast and sequential; reads may check several files, which Bloom filters help with.</li>
+<li><strong>Indexes</strong> turn full scans into lookups, and every index speeds up reads at the cost of slower writes and more storage. <strong>Composite indexes</strong> follow the leftmost-prefix rule: an index on <code>(user_id, created_at)</code> serves <code>WHERE user_id = ?</code> and <code>WHERE user_id = ? ORDER BY created_at</code>, but not <code>WHERE created_at &gt; ?</code> on its own.</li>
+<li><strong>OLTP vs. OLAP</strong>: transactional workloads (many small reads and writes by key) want row stores like Postgres; analytical workloads (scan and aggregate millions of rows) want columnar stores like ClickHouse. Running heavy analytics on your OLTP database is a common way to slow down production.</li>
+</ul>
+<h3 id="3-3-transactions-concurrent-updates">3.3 Transactions &amp; Concurrent Updates</h3>
+<ul>
+<li><strong>ACID</strong> transactions group writes so they commit or roll back together.</li>
+<li><strong>Isolation levels</strong>: <em>read committed</em> (Postgres default) prevents dirty reads; <em>repeatable read</em> gives each transaction a consistent snapshot; <em>serializable</em> behaves as if transactions ran one at a time.</li>
+<li><strong>Lost updates</strong>: two requests read a balance of 100, both subtract 30, both write 70. Prevent it with an atomic update (<code>SET balance = balance - 30</code>), a row lock (<code>SELECT ... FOR UPDATE</code>), or optimistic locking with a version column.</li>
+</ul>
+<h3 id="3-4-schema-design-for-access-patterns">3.4 Schema Design for Access Patterns</h3>
+<p>Start from the queries, not the entities. List the top reads and writes with their frequency, then design tables and indexes so each common query touches as few rows and partitions as possible. Normalise by default in SQL; denormalise deliberately (counters, precomputed feeds) when a hot read path needs it. In NoSQL stores, the table design <em>is</em> the query design, so you often keep one table per access pattern.</p>
+<h3 id="3-5-blob-object-storage">3.5 Blob &amp; Object Storage</h3>
+<p>Object storage (S3, GCS, Cloudflare R2, MinIO) holds images, videos, backups, and logs. It is cheap, very durable, and effectively unlimited. Store the file in object storage and its metadata and URL in your database. Let clients upload directly with <strong>pre-signed URLs</strong> so large files never pass through your app servers.</p>
+<h4 id="go-deeper-on-archon-1">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/fundamentals/sql-vs-nosql">SQL vs NoSQL</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/databases/indexing-deep-dive">Indexing</a> (45 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/databases/storage-engines">Storage Engines: B-Trees vs LSM Trees</a> (55 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/databases/database-selection-guide">Choosing a Database</a> (20 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/databases/schema-design-social">Schema Design for Access Patterns</a> (40 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/dropbox">Design Dropbox / Google Drive</a>: chunk and deduplicate files, keep metadata consistent, sync across devices.</li>
+</ul>
+<hr />
+<h2 id="4-module-3-caching">4. Module 3: Caching</h2>
+<p><strong>Goal</strong>: put caches in the right places, keep them correct when data changes, and survive cache failures and stampedes.</p>
+<p>Caching is the highest-leverage tool in system design and the most common source of subtle bugs. Caches appear at every layer: the browser, the CDN, an in-process map, a shared Redis cluster, and the database's own buffer pool.</p>
+<h3 id="4-1-strategies">4.1 Strategies</h3>
+<table><thead><tr><th style="text-align: left">Strategy</th><th style="text-align: left">How It Works</th><th style="text-align: left">Use When</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>Cache-aside</strong></td><td style="text-align: left">App reads cache; on miss reads DB and fills cache</td><td style="text-align: left">The default for read-heavy workloads</td></tr>
+<tr><td style="text-align: left"><strong>Read-through</strong></td><td style="text-align: left">Cache library loads from DB on miss</td><td style="text-align: left">Same as cache-aside, with the logic in the cache layer</td></tr>
+<tr><td style="text-align: left"><strong>Write-through</strong></td><td style="text-align: left">Writes go to cache and DB synchronously</td><td style="text-align: left">Reads must see fresh data right after a write</td></tr>
+<tr><td style="text-align: left"><strong>Write-back</strong></td><td style="text-align: left">Writes go to cache; DB is updated later</td><td style="text-align: left">Very write-heavy, can tolerate losing recent writes</td></tr>
+<tr><td style="text-align: left"><strong>Write-around</strong></td><td style="text-align: left">Writes go to DB only; cache fills on read</td><td style="text-align: left">Data written once and rarely read back soon</td></tr>
+</tbody></table>
+<pre class="mermaid border border-gray-500/15">
+graph LR
+    App["App Server"] -->|"1. GET key"| Cache[("Redis")]
+    Cache -->|"2. miss"| App
+    App -->|"3. SELECT"| DB[("Database")]
+    DB -->|"4. row"| App
+    App -->|"5. SET key, TTL"| Cache
+</pre>
+<h3 id="4-2-the-problems-you-must-be-able-to-discuss">4.2 The Problems You Must Be Able to Discuss</h3>
+<ul>
+<li><strong>Invalidation</strong>: on update, <em>delete</em> the cache key rather than writing the new value, so a slow concurrent writer cannot overwrite fresh data with stale data. Always set a TTL as a safety net.</li>
+<li><strong>Eviction</strong>: LRU (least recently used) is the default. LFU (least frequently used) is better when a few keys stay hot for a long time.</li>
+<li><strong>Stampede (thundering herd)</strong>: a popular key expires and thousands of requests hit the database at once. Fixes are request coalescing (one request recomputes and the rest wait, such as Go's <code>singleflight</code>), a short lock on recompute, serving stale data while one request refreshes, or refreshing slightly before expiry with random jitter on TTLs.</li>
+<li><strong>Hot keys</strong>: one key gets so much traffic that a single cache node saturates. Replicate that key across nodes or add a small in-process cache in front of Redis.</li>
+<li><strong>Cache penetration</strong>: requests for keys that do not exist always miss and hit the database. Cache the "not found" result briefly, or use a Bloom filter.</li>
+<li><strong>Cache failure</strong>: if the cache cluster goes down, can the database survive the full load? If not, you need rate limiting or degraded responses, not just a cache.</li>
+</ul>
+<h3 id="4-3-consistent-hashing">4.3 Consistent Hashing</h3>
+<p>A cache cluster spreads keys across nodes. With <code>hash(key) % N</code>, adding one node remaps almost every key and empties the cache. <strong>Consistent hashing</strong> places nodes and keys on a ring so adding or removing a node moves only about 1/N of the keys. <strong>Virtual nodes</strong> (each server appears many times on the ring) smooth out uneven load. The same technique shows up again in sharding (Module 7).</p>
+<h4 id="go-deeper-on-archon-2">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/caching/caching-strategies">Caching Strategies</a> (25 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/caching/cache-invalidation">Cache Invalidation</a> (25 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/caching/thundering-herd">Thundering Herd &amp; Stampedes</a> (20 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/consistent-hashing">Consistent Hashing</a> (15 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/distributed-cache">Design a Distributed Cache</a></li>
+</ul>
+<hr />
+<h2 id="5-module-4-networking-cdns-load-balancing">5. Module 4: Networking, CDNs &amp; Load Balancing</h2>
+<p><strong>Goal</strong>: explain how traffic is routed from a user to the right healthy server, and where DNS, CDNs, and load balancers sit in that path.</p>
+<h3 id="5-1-protocols-in-one-pass">5.1 Protocols in One Pass</h3>
+<ul>
+<li><strong>DNS</strong> resolves a name to an IP. Records are cached at every layer according to their TTL, which is why DNS changes "take time to propagate." GeoDNS returns different IPs per region and is a cheap way to route users to the nearest datacenter.</li>
+<li><strong>TCP vs. UDP</strong>: TCP gives you ordered, reliable delivery with congestion control, at the cost of a handshake and head-of-line blocking. UDP gives you raw datagrams. Use it when late data is useless (voice, video, games) or when a protocol builds its own reliability on top, as QUIC does.</li>
+<li><strong>HTTP/1.1, HTTP/2, HTTP/3</strong>: HTTP/1.1 handles one request at a time per connection, so browsers open several connections. HTTP/2 multiplexes many streams over one TCP connection, but a lost TCP packet still stalls every stream. HTTP/3 runs over <strong>QUIC</strong> on UDP, so a lost packet only stalls its own stream, and connection setup is faster.</li>
+<li><strong>TLS</strong> encrypts and authenticates the connection. TLS 1.3 needs one round trip for a fresh handshake. TLS is usually terminated at the load balancer or reverse proxy.</li>
+</ul>
+<h3 id="5-2-cdns">5.2 CDNs</h3>
+<p>A Content Delivery Network caches content at edge locations close to users. Static assets are the obvious use; modern CDNs also cache API responses with short TTLs and run code at the edge.</p>
+<ul>
+<li><strong>Pull CDN</strong>: the edge fetches from your origin on the first miss. This is the default.</li>
+<li><strong>Push CDN</strong>: you upload content ahead of time. Useful for large files you know will be requested.</li>
+<li><strong>Cache busting</strong>: put a content hash in asset filenames (<code>app.3f9a1c.js</code>) so you can cache them forever and still deploy new versions instantly.</li>
+</ul>
+<h3 id="5-3-load-balancers-reverse-proxies">5.3 Load Balancers &amp; Reverse Proxies</h3>
+<table><thead><tr><th style="text-align: left"></th><th style="text-align: left">L4 Load Balancer</th><th style="text-align: left">L7 Load Balancer</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>Sees</strong></td><td style="text-align: left">IP addresses and ports</td><td style="text-align: left">Full HTTP request: path, headers, cookies</td></tr>
+<tr><td style="text-align: left"><strong>Can do</strong></td><td style="text-align: left">Fast, protocol-agnostic forwarding</td><td style="text-align: left">Path-based routing, TLS termination, retries, header rewrites</td></tr>
+<tr><td style="text-align: left"><strong>Examples</strong></td><td style="text-align: left">AWS NLB, HAProxy in TCP mode</td><td style="text-align: left">AWS ALB, Nginx, Envoy</td></tr>
+</tbody></table>
+<ul>
+<li><strong>Algorithms</strong>: round robin (default), least connections (when request costs vary), and consistent hashing (when the same key should keep hitting the same backend).</li>
+<li><strong>Health checks</strong> remove dead instances. Make the health endpoint check what the instance needs to serve traffic, not every downstream dependency, or one slow database will pull every instance out of rotation at once.</li>
+<li><strong>Reverse proxies</strong> (Nginx, Caddy, Envoy) sit in front of app servers to terminate TLS, compress, buffer slow clients, serve static files, and rate-limit.</li>
+</ul>
+<div role="alert" class="alert alert-warning alert-soft"><div><p><strong>Avoid sticky sessions</strong> when you can. If session state lives in one app server's memory, losing that server logs users out, and uneven stickiness creates hot servers. Keep app servers <strong>stateless</strong> and put session state in Redis or a signed token.</p>
+</div></div>
+<h4 id="go-deeper-on-archon-3">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/networking/dns-deep-dive">DNS</a> (20 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/caching/cdn-deep-dive">CDNs</a> (30 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/load-balancing/l4-vs-l7">L4 vs L7 Load Balancing</a> (20 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/load-balancing/algorithms">Load Balancing Algorithms</a> (20 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/load-balancing/health-checks">Health Checks</a> (20 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/cdn">Design a CDN</a></li>
+</ul>
+<hr />
+<h2 id="6-module-5-apis-real-time-communication">6. Module 5: APIs &amp; Real-Time Communication</h2>
+<p><strong>Goal</strong>: design clean, paginated, rate-limited APIs and choose the right communication style for each interaction.</p>
+<h3 id="6-1-choosing-a-communication-style">6.1 Choosing a Communication Style</h3>
+<table><thead><tr><th style="text-align: left">Style</th><th style="text-align: left">Transport</th><th style="text-align: left">Best For</th><th style="text-align: left">Watch Out For</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>REST + JSON</strong></td><td style="text-align: left">HTTP</td><td style="text-align: left">Public APIs, CRUD, cacheable reads</td><td style="text-align: left">Over-fetching; many round trips for nested data</td></tr>
+<tr><td style="text-align: left"><strong>gRPC</strong></td><td style="text-align: left">HTTP/2 + Protobuf</td><td style="text-align: left">Internal service-to-service calls, streaming</td><td style="text-align: left">Not browser-native; harder to debug by hand</td></tr>
+<tr><td style="text-align: left"><strong>GraphQL</strong></td><td style="text-align: left">HTTP</td><td style="text-align: left">Clients with varied data needs (many screens, mobile)</td><td style="text-align: left">Caching is harder; resolver N+1 queries; query cost limits</td></tr>
+<tr><td style="text-align: left"><strong>WebSockets</strong></td><td style="text-align: left">Persistent TCP</td><td style="text-align: left">Bidirectional real-time: chat, multiplayer, collaboration</td><td style="text-align: left">Stateful connections complicate load balancing and deploys</td></tr>
+<tr><td style="text-align: left"><strong>Server-Sent Events</strong></td><td style="text-align: left">HTTP</td><td style="text-align: left">Server → client streams: notifications, live scores, LLM tokens</td><td style="text-align: left">One direction only</td></tr>
+<tr><td style="text-align: left"><strong>Long polling</strong></td><td style="text-align: left">HTTP</td><td style="text-align: left">Real-time when nothing else is allowed</td><td style="text-align: left">Wasteful at scale</td></tr>
+<tr><td style="text-align: left"><strong>Webhooks</strong></td><td style="text-align: left">HTTP callback</td><td style="text-align: left">Notifying <em>other</em> systems of events</td><td style="text-align: left">Retries, signatures, and idempotency are on you</td></tr>
+</tbody></table>
+<h3 id="6-2-details-interviewers-probe">6.2 Details Interviewers Probe</h3>
+<ul>
+<li><strong>Pagination</strong>: <code>OFFSET</code> pagination gets slower as the offset grows and skips or repeats rows when data changes. <strong>Cursor (keyset) pagination</strong> (<code>WHERE (created_at, id) &lt; (?, ?) ORDER BY created_at DESC, id DESC LIMIT 20</code>) is stable and fast. Use it for feeds.</li>
+<li><strong>Versioning</strong>: prefer additive, backward-compatible changes. When you must break, version explicitly (<code>/v2/</code> or a header) and run both versions during migration.</li>
+<li><strong>Errors</strong>: consistent error bodies with a machine-readable code. RFC 9457 problem details is a reasonable standard.</li>
+<li><strong>Schema evolution</strong>: use expand-contract migrations (add the new column, write both, backfill, switch reads, drop the old column later), and never reuse a Protobuf field number. Events other teams consume are a public API too.</li>
+</ul>
+<h3 id="6-3-rate-limiting">6.3 Rate Limiting</h3>
+<table><thead><tr><th style="text-align: left">Algorithm</th><th style="text-align: left">Idea</th><th style="text-align: left">Trade-off</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>Fixed window</strong></td><td style="text-align: left">Count requests per calendar minute</td><td style="text-align: left">Simple; allows 2x bursts at window boundaries</td></tr>
+<tr><td style="text-align: left"><strong>Sliding window log</strong></td><td style="text-align: left">Store every request timestamp, count those in the last 60 s</td><td style="text-align: left">Exact; memory grows with traffic</td></tr>
+<tr><td style="text-align: left"><strong>Sliding window counter</strong></td><td style="text-align: left">Weighted mix of current and previous window counts</td><td style="text-align: left">Close to exact, constant memory. A good default</td></tr>
+<tr><td style="text-align: left"><strong>Token bucket</strong></td><td style="text-align: left">Tokens refill at rate r up to capacity b; each request takes one</td><td style="text-align: left">Allows controlled bursts. Widely used for APIs</td></tr>
+<tr><td style="text-align: left"><strong>Leaky bucket</strong></td><td style="text-align: left">Requests queue and drain at a fixed rate</td><td style="text-align: left">Smooths output; adds latency</td></tr>
+</tbody></table>
+<p>In a distributed setup the counters live in Redis, and the check-and-increment must be atomic (a Lua script, or <code>INCR</code> with <code>EXPIRE</code>), or two servers can both allow the last request. Decide whether the limiter <strong>fails open</strong> (allow traffic if Redis is down; protects availability) or <strong>fails closed</strong> (protects the backend). Return <code>429</code> with a <code>Retry-After</code> header so well-behaved clients back off.</p>
+<h3 id="6-4-real-time-example-chat">6.4 Real-Time Example: Chat</h3>
+<pre class="mermaid border border-gray-500/15">
+sequenceDiagram
+    participant A as Sender
+    participant G1 as Gateway (A's connection)
+    participant MS as Message Service
+    participant DB as Message Store
+    participant G2 as Gateway (B's connection)
+    participant B as Recipient
+    A->>G1: send(msg, client_msg_id)
+    G1->>MS: forward
+    MS->>DB: append with per-conversation seq
+    MS-->>G1: ack (seq)
+    MS->>G2: route via session registry
+    G2->>B: deliver
+    B-->>G2: delivered receipt
+</pre>
+<p>Clients hold WebSocket connections to stateful <strong>gateway</strong> servers, and a <strong>session registry</strong> (Redis) maps each online user to their gateway. Messages are stored partitioned by <code>conversation_id</code> and ordered by a per-conversation sequence number. The client attaches its own message ID so a retried send is not stored twice. Offline users get a push notification and sync from their last seen sequence number when they reconnect.</p>
+<h4 id="go-deeper-on-archon-4">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/api-design/rest-best-practices">REST Best Practices</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/api-design/rpc-fundamentals">RPC Fundamentals</a> (20 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/patterns/communication-patterns">Communication Patterns</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/rate-limiting">Rate Limiting</a> (15 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/rate-limiter">Design a Rate Limiter</a>. For the real-time side, also try <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/chat-system">Design a Chat System</a>.</li>
+</ul>
+<hr />
+<h2 id="7-module-6-asynchronous-processing-messaging">7. Module 6: Asynchronous Processing &amp; Messaging</h2>
+<p><strong>Goal</strong>: move slow work off the request path with queues and background jobs, and make producers and consumers safe under retries and overload.</p>
+<h3 id="7-1-why-queues">7.1 Why Queues</h3>
+<p>A queue decouples the code that produces work from the code that does it. It absorbs bursts, lets slow consumers catch up, and lets one event fan out to many consumers. If a user does not need the result to see the next screen (sending an email, resizing an image, updating analytics), it belongs in a queue.</p>
+<table><thead><tr><th style="text-align: left"></th><th style="text-align: left">Kafka</th><th style="text-align: left">RabbitMQ</th><th style="text-align: left">AWS SQS</th><th style="text-align: left">Redis Streams</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>Model</strong></td><td style="text-align: left">Append-only partitioned log</td><td style="text-align: left">Broker with exchanges and queues</td><td style="text-align: left">Managed queue</td><td style="text-align: left">Append-only log in Redis</td></tr>
+<tr><td style="text-align: left"><strong>After consumption</strong></td><td style="text-align: left">Retained for a configured period; consumers can replay</td><td style="text-align: left">Deleted once acknowledged</td><td style="text-align: left">Deleted once acknowledged</td><td style="text-align: left">Retained until trimmed</td></tr>
+<tr><td style="text-align: left"><strong>Ordering</strong></td><td style="text-align: left">Per partition</td><td style="text-align: left">Per queue (with one consumer)</td><td style="text-align: left">None (Standard), per group (FIFO)</td><td style="text-align: left">Per stream</td></tr>
+<tr><td style="text-align: left"><strong>Strength</strong></td><td style="text-align: left">Very high throughput, replay, many independent consumers</td><td style="text-align: left">Flexible routing, per-message acks, priorities</td><td style="text-align: left">Zero operations</td><td style="text-align: left">Simple, you probably already run Redis</td></tr>
+<tr><td style="text-align: left"><strong>Use for</strong></td><td style="text-align: left">Event pipelines, CDC, analytics firehoses</td><td style="text-align: left">Task queues, work dispatch</td><td style="text-align: left">Background jobs on AWS</td><td style="text-align: left">Moderate-volume buffers and job queues</td></tr>
+</tbody></table>
+<h3 id="7-2-concepts-to-know">7.2 Concepts to Know</h3>
+<ul>
+<li><strong>Consumer groups</strong>: consumers in a group share partitions, so each message is processed once per group; different groups each get every message.</li>
+<li><strong>Delivery guarantees</strong>: <em>at-most-once</em> (may lose), <em>at-least-once</em> (may duplicate, the common default), and <em>exactly-once</em> (see Module 8).</li>
+<li><strong>Dead-letter queues (DLQ)</strong>: messages that keep failing move aside after N attempts so they do not block the queue. Someone must alert on and inspect the DLQ.</li>
+<li><strong>Backpressure</strong>: if producers outpace consumers, the queue grows. Monitor <strong>consumer lag</strong>, alert on it, and decide in advance whether to scale consumers, slow producers, or shed load.</li>
+</ul>
+<h3 id="7-3-idempotency-safe-retries">7.3 Idempotency &amp; Safe Retries</h3>
+<p>Networks fail ambiguously: if a request times out, you do not know whether the server processed it. Clients and queues retry, and every retry can cause a duplicate.</p>
+<ul>
+<li><strong>Idempotency keys</strong>: the client sends a unique key with each logical operation (an <code>Idempotency-Key</code> header). The server stores the key with the result and returns the stored result on a retry instead of charging the card twice.</li>
+<li><strong>Natural idempotency</strong>: <code>SET status = 'paid'</code> is idempotent; <code>balance = balance - 100</code> is not. Prefer the former, or deduplicate by event ID with a unique constraint.</li>
+</ul>
+<h3 id="7-4-capstone-sketch-notification-system">7.4 Capstone Sketch: Notification System</h3>
+<pre class="mermaid border border-gray-500/15">
+graph LR
+    S["Producer Services"] --> API["Notification API<br/>validate, dedupe, prefs"]
+    API --> Q1["Push Queue"]
+    API --> Q2["SMS Queue"]
+    API --> Q3["Email Queue"]
+    Q1 --> W1["Push Workers"] --> P1["FCM / APNs"]
+    Q2 --> W2["SMS Workers"] --> P2["SMS Providers"]
+    Q3 --> W3["Email Workers"] --> P3["Email Provider"]
+    W1 -.-> DLQ["Dead-letter Queue"]
+</pre>
+<p>Separate queues per channel so a slow SMS provider does not delay push notifications. An idempotency key per (user, event) prevents double sends on retry. Per-provider circuit breakers let SMS fail over to a secondary provider, and a per-user rate limit stops a bug from sending someone 500 messages.</p>
+<h4 id="go-deeper-on-archon-5">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/patterns/event-vs-request">Event-Driven vs Request-Driven</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/message-queues/index">Message Queues</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/api-design/idempotency">Idempotency &amp; Safe Retries</a> (5 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/message-queues/kafka-internals">Kafka Internals</a> (35 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/message-queues/backpressure-patterns">Backpressure</a> (20 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/notification-system">Design a Notification System</a></li>
+</ul>
+<hr />
+<h2 id="8-module-7-distributed-data-replication-partitioning-consistency">8. Module 7: Distributed Data: Replication, Partitioning &amp; Consistency</h2>
+<p><strong>Goal</strong>: replicate and shard data across machines, and reason precisely about what consistency each design gives you under failure.</p>
+<h3 id="8-1-replication">8.1 Replication</h3>
+<pre class="mermaid border border-gray-500/15">
+graph TD
+    W["Writes"] --> L[("Leader")]
+    L -->|"replication log"| F1[("Follower 1")]
+    L -->|"replication log"| F2[("Follower 2")]
+    R["Reads"] --> F1
+    R --> F2
+</pre>
+<ul>
+<li><strong>Leader-follower</strong>: one node takes writes; followers replicate and serve reads. Followers lag, so a user may not see their own write if the next read hits a follower. Fix it by reading a user's recent writes from the leader.</li>
+<li><strong>Synchronous vs. asynchronous</strong>: synchronous replication waits for followers before acknowledging, which is safer but slower. Many setups use async, or one synchronous follower plus async for the rest.</li>
+<li><strong>Multi-leader</strong>: writes accepted in several regions. Needed for multi-region writes, but concurrent conflicting writes must be resolved somehow.</li>
+<li><strong>Leaderless (Dynamo-style)</strong>: clients write to and read from several replicas. With N replicas, writing to W and reading from R where <strong>W + R &gt; N</strong> guarantees the read set overlaps the latest write. Cassandra and DynamoDB descend from this design.</li>
+</ul>
+<h3 id="8-2-cap-and-pacelc">8.2 CAP and PACELC</h3>
+<p><strong>CAP</strong>: when a network <strong>partition</strong> happens, a distributed data store must choose between <strong>consistency</strong> (every read sees the latest write, or errors) and <strong>availability</strong> (every request gets a non-error response, possibly stale). Partitions are unavoidable in real networks, so the real choice is C or A <em>during a partition</em>.</p>
+<p><strong>PACELC</strong> adds the common case: if there is a Partition, choose A or C; <strong>E</strong>lse, when everything is healthy, choose between <strong>L</strong>atency and <strong>C</strong>onsistency. Synchronous cross-region replication is consistent but slow on every request, not only during failures.</p>
+<ul>
+<li><strong>PA/EL</strong> (Dynamo-style stores such as Cassandra by default): stay available, answer fast, reconcile later.</li>
+<li><strong>PC/EC</strong> (systems like Google Spanner): pay latency for consistency.</li>
+</ul>
+<h3 id="8-3-consistency-models">8.3 Consistency Models</h3>
+<p>From strongest to weakest, roughly:</p>
+<ul>
+<li><strong>Linearizable</strong>: the system behaves as if there is one copy of the data and every operation happens at a single instant. Needed for locks and unique usernames.</li>
+<li><strong>Causal</strong>: everyone sees operations in an order that respects cause and effect. A reply never appears before the message it replies to.</li>
+<li><strong>Read-your-writes</strong>: you always see your own updates, even if others see them later.</li>
+<li><strong>Monotonic reads</strong>: you never see data go backwards in time between two reads.</li>
+<li><strong>Eventual</strong>: if writes stop, replicas converge. No promise about when.</li>
+</ul>
+<p>In interviews, say which guarantee each piece of data needs. A bank balance and a like counter do not need the same model, and using the strongest everywhere is slow and expensive.</p>
+<h3 id="8-4-partitioning-sharding">8.4 Partitioning &amp; Sharding</h3>
+<p>When one machine cannot hold the data or absorb the writes, split the data by a <strong>partition key</strong>.</p>
+<ul>
+<li><strong>Range partitioning</strong> (A-M, N-Z, or by date) keeps range queries efficient but creates hot spots when traffic clusters, such as every write going to "today."</li>
+<li><strong>Hash partitioning</strong> spreads load evenly but makes range queries scatter across every shard. Consistent hashing (Module 3) keeps rebalancing cheap.</li>
+<li><strong>Choosing the key</strong> is the decision that matters. Pick the key most queries filter by (<code>user_id</code> for a social app, <code>conversation_id</code> for chat) so a typical request touches one shard. Watch for <strong>celebrity keys</strong> that concentrate traffic on one shard.</li>
+</ul>
+<div role="alert" class="alert alert-warning alert-soft"><div><p><strong>Shard last, not first.</strong> Sharding makes joins, transactions, unique constraints, and schema changes much harder. Before sharding, exhaust indexing, query fixes, caching, read replicas, and a bigger machine. A single well-tuned Postgres instance handles a lot more than students expect.</p>
+</div></div>
+<h4 id="go-deeper-on-archon-6">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/cap-theorem">CAP Theorem</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/replication">Replication Strategies</a> (5 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/patterns/consistency-patterns">Consistency Patterns</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/patterns/data-partitioning">Data Partitioning</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/databases/sharding">Sharding</a> (45 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/key-value-store">Design a Distributed Key-Value Store</a></li>
+</ul>
+<hr />
+<h2 id="9-module-8-coordination-time-leaders-transactions">9. Module 8: Coordination: Time, Leaders &amp; Transactions</h2>
+<p><strong>Goal</strong>: order events without a global clock, elect a leader safely, and keep multi-service operations correct.</p>
+<h3 id="9-1-time-and-ordering">9.1 Time and Ordering</h3>
+<ul>
+<li>Machine clocks drift, and NTP corrections can move them backwards. <strong>Never rely on wall-clock timestamps from different machines to order events.</strong> "Last write wins" by timestamp silently loses data under clock skew.</li>
+<li><strong>Lamport clocks</strong> give a logical ordering consistent with causality. <strong>Vector clocks</strong> can also detect that two writes were concurrent.</li>
+<li>For ordering within one entity (messages in a chat), have a single authority assign a <strong>sequence number</strong> per partition.</li>
+<li><strong>ID generation</strong>: auto-increment does not work across shards. Use <strong>UUIDv7</strong> or <strong>Snowflake-style IDs</strong> (timestamp + machine ID + per-machine sequence), which are unique without coordination and roughly time-sortable, which keeps B-tree indexes efficient.</li>
+</ul>
+<h3 id="9-2-leader-election-consensus-locks">9.2 Leader Election, Consensus &amp; Locks</h3>
+<p>Consensus lets a group of machines agree on a sequence of values even when some crash. <strong>Raft</strong> is the version to understand:</p>
+<ul>
+<li>Nodes elect a <strong>leader</strong> for a numbered <strong>term</strong>. If followers stop hearing heartbeats, one times out (randomised timeout) and calls an election.</li>
+<li>The leader appends commands to its log and replicates them. An entry is <strong>committed</strong> once a <strong>majority</strong> has stored it.</li>
+<li>A cluster of <strong>2f + 1</strong> nodes tolerates <strong>f</strong> failures, which is why clusters have 3 or 5 nodes: 4 nodes tolerate no more failures than 3.</li>
+</ul>
+<p>You will rarely implement consensus, but you will depend on it. "Use etcd or ZooKeeper for leader election" is a valid design move. <strong>Distributed locks</strong> need a <strong>lease</strong> (they expire if the holder dies) and a <strong>fencing token</strong> (an increasing number the storage layer checks), because a paused process can wake up still believing it holds an expired lock.</p>
+<h3 id="9-3-distributed-transactions-2pc-sagas-the-outbox">9.3 Distributed Transactions: 2PC, Sagas &amp; the Outbox</h3>
+<p>When one business action touches several services or databases, you cannot wrap it in a single local transaction.</p>
+<ul>
+<li><strong>Two-phase commit (2PC)</strong>: a coordinator asks every participant to prepare, then to commit. It is correct, but a crashed coordinator can leave participants blocked holding locks. Rare across microservices.</li>
+<li><strong>Sagas</strong>: split the action into local transactions, each with a <strong>compensating action</strong>. "Reserve seat → charge card → issue ticket"; if the charge fails, run "release seat." Coordinate with an <strong>orchestrator</strong> service or by <strong>choreography</strong> (services react to each other's events).</li>
+<li><strong>Transactional outbox</strong>: the classic bug is "write to the DB, then publish an event," where the process crashes in between and the event is lost. Write the event into an <code>outbox</code> table <strong>in the same DB transaction</strong>, then have a relay or CDC tool (such as Debezium) publish it.</li>
+</ul>
+<pre class="mermaid border border-gray-500/15">
+graph LR
+    S["Order Service"] -->|"one transaction"| DB[("orders + outbox")]
+    DB -->|"relay / CDC"| Q["Message Queue"]
+    Q --> P["Payment Service"]
+    Q --> N["Notification Service"]
+</pre>
+<h3 id="9-4-the-exactly-once-myth">9.4 The Exactly-Once Myth</h3>
+<p>Exactly-once <em>delivery</em> across a network is not achievable in general. What systems provide is <strong>at-least-once delivery + idempotent processing = effectively-once results</strong>. Kafka's exactly-once semantics cover reads and writes inside Kafka's own transactions; side effects outside Kafka, such as calling a payment provider, still need idempotency keys.</p>
+<p><strong>Capstone thinking for payments</strong>: every charge carries an idempotency key, the payment record moves through an explicit state machine (created → pending → succeeded/failed), provider webhooks are deduplicated, and a daily reconciliation job compares your ledger with the provider's report, because something will eventually disagree.</p>
+<h4 id="go-deeper-on-archon-7">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/vector-clocks-lamport-timestamps">Logical Clocks</a> (40 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/leader-election">Leader Election</a> (5 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/distributed-locking">Distributed Locking</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/distributed-transactions">Distributed Transactions</a> (40 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/exactly-once-semantics">Exactly-Once Semantics</a> (5 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/payment-system">Design a Payment System</a>. For Raft and Paxos in depth, see Archon's <a rel="external" href="https://archon.ayushjadaun.com/distributed-systems/">Distributed Systems course</a>.</li>
+</ul>
+<hr />
+<h2 id="10-module-9-reliability-security-observability">10. Module 9: Reliability, Security &amp; Observability</h2>
+<p><strong>Goal</strong>: design systems that degrade gracefully instead of cascading, protect themselves at the edge, and can be debugged in production.</p>
+<p>Most outages are not caused by a lack of capacity. They are caused by one slow dependency and a system that reacts badly to it.</p>
+<h3 id="10-1-stability-patterns">10.1 Stability Patterns</h3>
+<ul>
+<li><strong>Timeouts on every network call.</strong> A call without one can hang forever and hold a thread, a connection, and memory with it. Set timeouts from measured latency (a little above p99), not round numbers.</li>
+<li><strong>Retry only what is safe</strong> (idempotent operations, transient errors such as timeouts and <code>503</code>), with <strong>exponential backoff and jitter</strong>. Without jitter, every client that failed together retries together and knocks the recovering service over again (a <strong>retry storm</strong>). Retries at every layer multiply: 3 retries across 3 layers is 27 attempts, so cap them with a retry budget.</li>
+<li><strong>Circuit breakers</strong>: after N consecutive failures to a dependency, stop calling it for a cooldown and fail fast, then let a few trial requests through (<strong>half-open</strong>). This protects both the caller's resources and the struggling dependency.</li>
+<li><strong>Bulkheads</strong>: separate connection or worker pools per dependency so one slow dependency cannot use up every thread.</li>
+<li><strong>Load shedding</strong>: when overloaded, reject excess work quickly (<code>429</code> / <code>503</code>) rather than queueing it until everything times out.</li>
+<li><strong>Graceful degradation</strong>: decide in advance what the product does when each dependency is down. Recommendations are down: show trending items. Analytics is down: checkout still works.</li>
+</ul>
+<h3 id="10-2-security-in-design">10.2 Security in Design</h3>
+<ul>
+<li>Authenticate at the edge (API gateway), authorise in the service that owns the data, and enforce <strong>tenant isolation</strong> in one shared place so no individual query can forget it.</li>
+<li>Validate input at every trust boundary. Never build SQL from user-supplied identifiers; use allow-lists for column names and bound parameters for values.</li>
+<li>Return only the fields a client needs. Serialising whole internal objects leaks data the moment someone adds a field.</li>
+<li>Keep secrets in a secrets manager, rotate them, and give each service the least privilege it needs. Encrypt in transit (TLS) and at rest.</li>
+</ul>
+<h3 id="10-3-observability-slos">10.3 Observability &amp; SLOs</h3>
+<ul>
+<li><strong>Metrics, logs, traces</strong>: metrics tell you <em>that</em> something is wrong, logs tell you <em>what</em> happened, and distributed traces show <em>where</em> time went across services (OpenTelemetry).</li>
+<li><strong>Measure percentiles, not averages.</strong> A p50 of 20 ms with a p99 of 4 s means 1 in 100 requests is terrible, and a page that makes 50 backend calls hits that tail on most loads.</li>
+<li><strong>SLIs, SLOs, error budgets</strong>: an SLI is a measured signal (fraction of requests under 300 ms), an SLO is the target (99.9% over 30 days), and the error budget is the 0.1% you are allowed to fail. When it runs out, reliability work takes priority over features.</li>
+</ul>
+<p>The <a href="https://cc-club.in/roadmaps/devops/">DevOps Roadmap</a> covers running Prometheus, Grafana, and alerting in practice.</p>
+<h4 id="go-deeper-on-archon-8">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/patterns/availability-patterns">Availability Patterns</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/distributed-systems/circuit-breaker">Circuit Breakers</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/patterns/stability-patterns">Stability Patterns</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/advanced/observability-in-design">Observability</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/advanced/security-in-design">Security in Design</a> (10 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/api-gateway">Design an API Gateway</a></li>
+</ul>
+<hr />
+<h2 id="11-module-10-advanced-architecture">11. Module 10: Advanced Architecture</h2>
+<p><strong>Goal</strong>: choose service boundaries and data ownership, design for multiple regions, and add specialised subsystems such as search and geospatial.</p>
+<h3 id="11-1-monolith-modular-monolith-microservices">11.1 Monolith → Modular Monolith → Microservices</h3>
+<pre class="mermaid border border-gray-500/15">
+graph LR
+    M["Monolith<br/>one codebase, one deploy"] --> MM["Modular Monolith<br/>one deploy, enforced internal boundaries"]
+    MM --> MS["Microservices<br/>many deploys, network boundaries"]
+</pre>
+<ul>
+<li><strong>Monolith</strong>: one deployable. Fastest to build, simplest to debug, and transactions are free. It becomes painful when many teams step on each other, or when one part needs very different scaling.</li>
+<li><strong>Modular monolith</strong>: still one deployable, organised into modules with explicit interfaces and no reaching into each other's tables. You get most of the structure of microservices without network calls or distributed transactions.</li>
+<li><strong>Microservices</strong>: independently deployable services, each owning its data (<strong>database per service</strong>). They solve an <strong>organisational</strong> problem: many teams shipping independently. The cost is network failures everywhere, distributed transactions, harder debugging, and a large platform burden.</li>
+</ul>
+<div role="alert" class="alert alert-warning alert-soft"><div><p><strong>When not to use microservices</strong>: one team, an early product, unclear domain boundaries, or no investment in CI/CD, tracing, and on-call. Splitting too early produces a "distributed monolith," where every change still touches five services but now they fail over the network. Start with a modular monolith and extract a service when a concrete reason appears.</p>
+</div></div>
+<h3 id="11-2-cqrs-event-sourcing-serverless">11.2 CQRS, Event Sourcing &amp; Serverless</h3>
+<ul>
+<li><strong>CQRS</strong>: separate models for writes and reads. Writes go to a normalised store; reads come from views built for specific queries (a search index, a feed table, an analytics rollup). Many systems do this without calling it CQRS.</li>
+<li><strong>Event sourcing</strong>: store the sequence of events as the source of truth and derive current state by replaying them. It gives you a full audit history at the cost of harder schema evolution. Useful for ledgers; heavy for a typical CRUD app.</li>
+<li><strong>Serverless</strong> functions run on demand and scale to zero. Good for spiky traffic, glue code, and webhooks. Watch for cold starts, time limits, cost at sustained load, and thousands of instances each opening a database connection.</li>
+</ul>
+<h3 id="11-3-multi-region-search-geospatial">11.3 Multi-Region, Search &amp; Geospatial</h3>
+<ul>
+<li><strong>Multi-region</strong>: start with one write region plus read replicas and a CDN elsewhere. Active-active writes across regions need conflict resolution or a globally consistent database, and both are expensive. Know your RPO (data you can lose) and RTO (time to recover) before choosing.</li>
+<li><strong>Search</strong>: an inverted-index engine (Elasticsearch, OpenSearch) fed asynchronously from the source-of-truth database, often via CDC. Search results may lag writes by seconds, and that is usually fine.</li>
+<li><strong>Geospatial</strong>: "find drivers near me" uses a spatial index (geohash, H3, or S2 cells, or Redis <code>GEO</code> commands) so a query checks a few nearby cells instead of every point.</li>
+</ul>
+<h3 id="11-4-capstone-sketch-ride-matching">11.4 Capstone Sketch: Ride Matching</h3>
+<pre class="mermaid border border-gray-500/15">
+graph LR
+    D["Driver App"] -->|"location every 4s"| LS["Location Service"]
+    LS --> GI[("In-memory geo index<br/>geohash / H3 cells")]
+    R["Rider App"] --> MS["Matching Service"]
+    MS --> GI
+    MS --> TS["Trip Service<br/>state machine"]
+    TS --> TDB[("Trips DB")]
+</pre>
+<p>500K active drivers updating every 4 s is about 125,000 location writes per second, and only the latest position matters. Keep current positions in memory, sharded by city, and persist a sampled trail asynchronously. Two riders must never get the same driver, so reserve a driver with an atomic compare-and-set (available → offered) that times out, and model the trip as an explicit state machine (requested → matched → arrived → in progress → completed or cancelled).</p>
+<h4 id="go-deeper-on-archon-9">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/patterns/microservices-vs-monolith">Microservices vs Monolith</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/advanced/database-per-service">Database per Service</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/advanced/cqrs-when-to-use">CQRS</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/advanced/multi-region-design">Multi-Region Architecture</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/patterns/search-patterns">Search Systems</a> (10 min) and <a rel="external" href="https://archon.ayushjadaun.com/system-design/geospatial/index">Geospatial Basics</a> (10 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/e-commerce">Design Amazon / E-Commerce</a>. For the ride-matching sketch above in full, see <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/uber">Design Uber / Lyft</a>.</li>
+</ul>
+<hr />
+<h2 id="12-module-11-the-interview-method">12. Module 11: The Interview Method</h2>
+<p><strong>Goal</strong>: run a 45-minute system design interview end to end: clarify, estimate, sketch, deep-dive, and defend trade-offs out loud.</p>
+<h3 id="12-1-a-45-minute-framework">12.1 A 45-Minute Framework</h3>
+<table><thead><tr><th style="text-align: left">Phase</th><th style="text-align: left">Time</th><th style="text-align: left">What You Do</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>1. Requirements</strong></td><td style="text-align: left">5 min</td><td style="text-align: left">Functional requirements (the 3-4 core features) and non-functional ones (scale, latency, availability, consistency). Write them down.</td></tr>
+<tr><td style="text-align: left"><strong>2. Estimates</strong></td><td style="text-align: left">3-5 min</td><td style="text-align: left">QPS, storage, read:write ratio. Only the numbers that affect the design.</td></tr>
+<tr><td style="text-align: left"><strong>3. API &amp; data model</strong></td><td style="text-align: left">5 min</td><td style="text-align: left">Key endpoints and the main tables or entities with their access patterns.</td></tr>
+<tr><td style="text-align: left"><strong>4. High-level design</strong></td><td style="text-align: left">10-15 min</td><td style="text-align: left">Draw the request path end to end. Get a simple, working design on the board first.</td></tr>
+<tr><td style="text-align: left"><strong>5. Deep dives</strong></td><td style="text-align: left">10-15 min</td><td style="text-align: left">Scale the bottleneck, handle failure, discuss trade-offs. Follow the interviewer's lead, or pick the most interesting part yourself.</td></tr>
+<tr><td style="text-align: left"><strong>6. Wrap-up</strong></td><td style="text-align: left">2-3 min</td><td style="text-align: left">Summarise, name what you would monitor, and what you would improve with more time.</td></tr>
+</tbody></table>
+<h3 id="12-2-driving-the-conversation">12.2 Driving the Conversation</h3>
+<ul>
+<li><strong>Think out loud.</strong> Silence reads as being stuck. Narrate options before choosing one.</li>
+<li><strong>State trade-offs explicitly</strong>: "I'll use fan-out on write because reads dominate; the cost is expensive celebrity posts, which I'll handle with a hybrid."</li>
+<li><strong>Check in</strong> at the end of each phase: "Does this cover what you had in mind before I go deeper?"</li>
+<li><strong>Start simple, then scale.</strong> One server and a database first, then add the cache, replicas, queue, and shards as the numbers demand. Interviewers want the reasoning, not a finished diagram copied from a blog post.</li>
+</ul>
+<h3 id="12-3-practice-problem-news-feed">12.3 Practice Problem: News Feed</h3>
+<pre class="mermaid border border-gray-500/15">
+graph LR
+    P["Post Service"] --> PDB[("Posts")]
+    P --> FQ["Fan-out Queue"]
+    FQ --> FW["Fan-out Workers"]
+    FW --> FC[("Feed cache<br/>per-user post IDs")]
+    R["Feed Service"] --> FC
+    R --> PDB
+</pre>
+<p>100M daily users loading the feed 10 times a day is about 12,000 feed reads per second. <strong>Fan-out on write</strong> pushes post IDs into every follower's feed at post time (fast reads, expensive for accounts with millions of followers). <strong>Fan-out on read</strong> builds the feed at request time (cheap writes, slow reads). The standard answer is a <strong>hybrid</strong>: push for normal users, pull for celebrities, and merge at read time. Store only post IDs in feed caches and hydrate content from a separate post cache, so edits and deletes do not require rewriting millions of feeds.</p>
+<h3 id="12-4-common-mistakes">12.4 Common Mistakes</h3>
+<ul>
+<li>Jumping to the diagram without clarifying requirements.</li>
+<li>Adding Kafka, Kubernetes, and microservices to a problem that needs none of them.</li>
+<li>Estimates that never affect any decision.</li>
+<li>Ignoring failure: what happens when this database, cache, or region goes down?</li>
+<li>Hand-waving the hard part ("we'll just shard it") without naming the shard key.</li>
+<li>Defending a choice after the interviewer points out a flaw. Acknowledge it and adapt.</li>
+</ul>
+<h4 id="go-deeper-on-archon-10">Go Deeper on Archon</h4>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/interview/framework">The 45-Minute Framework</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/interview/discussing-tradeoffs">Discussing Trade-offs</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/interview/common-mistakes">Common Mistakes</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/interview/mock-walkthrough">Mock Interview: Design Twitter</a> (15 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/advanced/architecture-review">Architecture Review Drills</a> (15 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/instagram">Design Instagram</a> as a full timed mock. When you finish the course, the final capstones combine everything: <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/uber">Uber / Lyft</a>, <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/google-docs">Google Docs</a>, and <a rel="external" href="https://archon.ayushjadaun.com/system-design-interviews/youtube">YouTube</a>.</li>
+</ul>
+<hr />
+<h2 id="13-module-12-low-level-design-lld">13. Module 12: Low-Level Design (LLD)</h2>
+<p>LLD rounds test whether you can turn a fuzzy problem into a clean object model that survives the next requirement change. Machine-coding rounds go further and ask for working code in 90 minutes. This module follows Archon's <a rel="external" href="https://archon.ayushjadaun.com/lld/">LLD course</a>.</p>
+<h3 id="13-1-oop-modelling">13.1 OOP &amp; Modelling</h3>
+<p>Find the <strong>nouns</strong> in the problem (candidate classes) and the <strong>verbs</strong> (candidate methods), then decide which nouns are real entities with identity and rules, and which are just values. Prefer <strong>composition</strong> ("a car has an engine") over inheritance unless there is a genuine is-a relationship. Be able to draw a UML class diagram and a simple state diagram on the spot.</p>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/cs-fundamentals/oop-concepts-uml">OOP Concepts in Depth &amp; UML Class Diagrams</a> (55 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/modelling/uml-for-interviews">UML for Interviews</a> (50 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/modelling/from-nouns-to-classes">From Nouns to Classes: Domain Modelling for LLD</a> (65 min)</li>
+</ul>
+<h3 id="13-2-design-principles">13.2 Design Principles</h3>
+<ul>
+<li><strong>S</strong>ingle Responsibility: a class has one reason to change.</li>
+<li><strong>O</strong>pen/Closed: add behaviour by adding code (a new class), not by editing a growing <code>if/else</code> chain.</li>
+<li><strong>L</strong>iskov Substitution: a subclass must work anywhere its parent is expected, without surprises.</li>
+<li><strong>I</strong>nterface Segregation: many small interfaces beat one large one that forces empty implementations.</li>
+<li><strong>D</strong>ependency Inversion: depend on interfaces and inject implementations. This is what makes code testable.</li>
+</ul>
+<p>Around SOLID sit the practical rules: keep coupling low and cohesion high, prefer immutable value objects, and design for testability from the start.</p>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/architecture-patterns/solid-principles/">SOLID Principles: Overview</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/principles/composition-over-inheritance">Composition over Inheritance</a> (30 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/principles/cohesion-coupling-demeter">Cohesion, Coupling &amp; the Law of Demeter</a> (35 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/principles/designing-for-testability">Designing for Testability</a> (40 min)</li>
+</ul>
+<h3 id="13-3-design-patterns-that-actually-come-up">13.3 Design Patterns That Actually Come Up</h3>
+<table><thead><tr><th style="text-align: left">Pattern</th><th style="text-align: left">Problem It Solves</th><th style="text-align: left">Classic LLD Use</th></tr></thead><tbody>
+<tr><td style="text-align: left"><strong>Strategy</strong></td><td style="text-align: left">Swap an algorithm at runtime</td><td style="text-align: left">Pricing rules, payment methods, rate-limit algorithms</td></tr>
+<tr><td style="text-align: left"><strong>Factory</strong></td><td style="text-align: left">Centralise object creation</td><td style="text-align: left">Creating vehicles or notification channels by type</td></tr>
+<tr><td style="text-align: left"><strong>Observer</strong></td><td style="text-align: left">Notify many listeners of a change</td><td style="text-align: left">Event updates, stock price alerts</td></tr>
+<tr><td style="text-align: left"><strong>State</strong></td><td style="text-align: left">Behaviour depends on an object's state</td><td style="text-align: left">Vending machine, elevator, order lifecycle</td></tr>
+<tr><td style="text-align: left"><strong>Builder</strong></td><td style="text-align: left">Construct objects with many optional parts</td><td style="text-align: left">Complex request or config objects</td></tr>
+<tr><td style="text-align: left"><strong>Decorator</strong></td><td style="text-align: left">Add behaviour without subclassing</td><td style="text-align: left">Logging, caching, retries around a service</td></tr>
+<tr><td style="text-align: left"><strong>Adapter</strong></td><td style="text-align: left">Make an incompatible interface fit</td><td style="text-align: left">Wrapping third-party payment SDKs</td></tr>
+<tr><td style="text-align: left"><strong>Singleton</strong></td><td style="text-align: left">One shared instance</td><td style="text-align: left">Config, connection pool. Use sparingly; it hurts testability</td></tr>
+</tbody></table>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/patterns/">Design Patterns: One Page Each</a> (10 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/patterns/strategy">Strategy</a> (25 min), <a rel="external" href="https://archon.ayushjadaun.com/lld/patterns/observer">Observer</a> (25 min), <a rel="external" href="https://archon.ayushjadaun.com/lld/patterns/state">State</a> (25 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/patterns/pattern-selection-guide">Pattern Selection Guide</a> (35 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/lld-interviews/parking-lot">Design a Parking Lot</a></li>
+</ul>
+<h3 id="13-4-the-lld-interview-method">13.4 The LLD Interview Method</h3>
+<ol>
+<li><strong>Clarify requirements and scope</strong> for 3-5 minutes. Ask what is in and out.</li>
+<li><strong>Identify entities</strong> and their <strong>behaviours</strong>.</li>
+<li><strong>Draw relationships</strong>: has-a vs. is-a.</li>
+<li><strong>Define interfaces</strong> for anything likely to vary (pricing, payment, notification).</li>
+<li><strong>Write the core code</strong> for one or two key flows, not every getter.</li>
+<li><strong>Discuss extensions and concurrency</strong>: what changes if two users book the last slot at once?</li>
+</ol>
+<pre class="mermaid border border-gray-500/15">
+classDiagram
+    class ParkingLot {
+        +List~Floor~ floors
+        +park(Vehicle) Ticket
+        +unpark(Ticket) Receipt
+    }
+    class Floor {
+        +List~Spot~ spots
+        +findFreeSpot(VehicleType) Spot
+    }
+    class Spot {
+        +SpotType type
+        +boolean occupied
+    }
+    class Ticket {
+        +String id
+        +Spot spot
+        +Instant entryTime
+    }
+    class PricingStrategy {
+        <<interface>>
+        +price(Ticket, Instant) Money
+    }
+    ParkingLot "1" --> "*" Floor
+    Floor "1" --> "*" Spot
+    ParkingLot --> PricingStrategy
+    Ticket --> Spot
+</pre>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/method/lld-interview-framework">The LLD Interview Framework</a> (35 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/method/machine-coding-rounds">Machine Coding Rounds</a> (40 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/method/common-lld-mistakes">Common LLD Mistakes</a> (30 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/method/mock-interview-parking-lot">Mock Interview: Design a Parking Lot</a> (40 min)</li>
+</ul>
+<h3 id="13-5-concurrency-in-lld">13.5 Concurrency in LLD</h3>
+<p>Interviewers love the double-booking question: two users click "book" on the last seat at the same moment. Answers, from simplest to most scalable: a lock around the check-and-book (correct, but a bottleneck if global); a lock per show or per seat; a database unique constraint or conditional update (<code>UPDATE seats SET held_by = ? WHERE id = ? AND held_by IS NULL</code>); and a temporary <strong>hold with expiry</strong>, so abandoned checkouts release seats. Know what makes a class thread-safe (immutability, confinement, or synchronisation) and the classic problems: producer-consumer, readers-writers, and dining philosophers.</p>
+<ul>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/concurrency/thread-safe-class-design">Thread-Safe Class Design</a> (50 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/lld/concurrency/booking-inventory-concurrency">Booking &amp; Inventory Concurrency: Preventing Double Booking</a> (55 min)</li>
+<li><a rel="external" href="https://archon.ayushjadaun.com/system-design/concurrency/classic-synchronization-problems">Classic Synchronization Problems, Solved</a> (75 min)</li>
+<li><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/lld-interviews/movie-booking">Design a Movie Booking System</a></li>
+</ul>
+<h3 id="13-6-classic-case-studies">13.6 Classic Case Studies</h3>
+<ul>
+<li><strong>Parking lot</strong>: floors, spots by type, tickets, and a pricing strategy (hourly, flat, weekend). Interesting parts: assigning spots fairly, two cars arriving for the last spot, and adding EV charging spots without rewriting everything.</li>
+<li><strong>Elevator</strong>: a state machine per elevator (idle, moving up, moving down, doors open) and a scheduling strategy that assigns requests. The scheduling algorithm is the part to make swappable.</li>
+<li><strong>Rate limiter (LLD)</strong>: a <code>RateLimiter</code> interface with <code>TokenBucket</code> and <code>SlidingWindow</code> implementations, per-user state in a concurrent map, and thread-safe refills.</li>
+<li><strong>LRU cache</strong>: a hash map for O(1) lookup plus a doubly linked list for O(1) recency updates. Know the hand-rolled version, and know the Java shortcut:</li>
+</ul>
+<pre class="giallo" style="color: #BFBDB6; background-color: #0D1017;" ><code data-lang="java"><span class="giallo-l"><span style="color: #5A6673;font-style: italic;">// LinkedHashMap with accessOrder=true keeps entries in LRU order.</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">class</span><span style="color: #59C2FF;"> LRUCache</span><span>&lt;</span><span style="color: #59C2FF;">K</span><span style="color: #BFBDB6B3;">,</span><span style="color: #59C2FF;"> V</span><span>&gt;</span><span style="color: #FF8F40;"> extends</span><span style="color: #39BAE6;"> LinkedHashMap</span><span>&lt;</span><span style="color: #59C2FF;">K</span><span style="color: #BFBDB6B3;">,</span><span style="color: #59C2FF;"> V</span><span>&gt; {</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">    private final</span><span style="color: #39BAE6;"> int</span><span> capacity</span><span style="color: #BFBDB6B3;">;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #FFB454;">    LRUCache</span><span>(</span><span style="color: #39BAE6;">int</span><span style="color: #D2A6FF;"> capacity</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #39BAE6;font-style: italic;">        super</span><span>(capacity</span><span style="color: #BFBDB6B3;">,</span><span style="color: #D2A6FF;"> 0.75f</span><span style="color: #BFBDB6B3;">,</span><span style="color: #D2A6FF;"> true</span><span>)</span><span style="color: #BFBDB6B3;">;</span><span style="color: #5A6673;font-style: italic;"> // true = order by access, not insertion</span></span>
+<span class="giallo-l"><span style="color: #39BAE6;font-style: italic;">        this</span><span style="color: #BFBDB6B3;">.</span><span>capacity</span><span style="color: #F29668;"> =</span><span> capacity</span><span style="color: #BFBDB6B3;">;</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>    @</span><span style="color: #E6C08A;">Override</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">    protected</span><span style="color: #39BAE6;"> boolean</span><span style="color: #FFB454;"> removeEldestEntry</span><span>(</span><span style="color: #59C2FF;">Map</span><span style="color: #BFBDB6B3;">.</span><span style="color: #59C2FF;">Entry</span><span>&lt;</span><span style="color: #59C2FF;">K</span><span style="color: #BFBDB6B3;">,</span><span style="color: #59C2FF;"> V</span><span>&gt;</span><span style="color: #D2A6FF;"> eldest</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #FF8F40;">        return</span><span style="color: #FFB454;"> size</span><span>()</span><span style="color: #F29668;"> &gt;</span><span> capacity</span><span style="color: #BFBDB6B3;">;</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<ul>
+<li>
+<p><strong>Splitwise</strong>: users, groups, expenses with split strategies (equal, exact, percentage), and balances. Interesting parts: storing net balances per user pair, "simplify debts" (compute each user's net balance, then greedily settle the largest creditor against the largest debtor), and rounding paise correctly.</p>
+</li>
+<li>
+<p><a rel="external" href="https://archon.ayushjadaun.com/lld-interviews/elevator-system">Design an Elevator System</a> (40 min)</p>
+</li>
+<li>
+<p><a rel="external" href="https://archon.ayushjadaun.com/lld-interviews/lru-cache">Design an LRU / LFU Cache</a> (50 min)</p>
+</li>
+<li>
+<p><a rel="external" href="https://archon.ayushjadaun.com/lld-interviews/rate-limiter">Design a Rate Limiter (LLD)</a> (40 min)</p>
+</li>
+<li>
+<p><strong>Capstone</strong>: <a rel="external" href="https://archon.ayushjadaun.com/lld-interviews/splitwise">Design Splitwise</a> (75 min)</p>
+</li>
+</ul>
+<hr />
+<h2 id="14-a-real-world-case-study-from-cc-pulse">14. A Real-World Case Study from CC: Pulse</h2>
+<p>Interview case studies are clean. Production is not. For a design that was built, load-tested, and run in production by a CC member during an internship, read <strong><a href="https://cc-club.in/blog/2026/pulse-engagement-engine/">Building Pulse During My Internship</a></strong>. It is an event-ingestion and analytics backend, and many concepts from this roadmap show up in it:</p>
+<table><thead><tr><th style="text-align: left">Concept in This Roadmap</th><th style="text-align: left">How Pulse Applied It</th></tr></thead><tbody>
+<tr><td style="text-align: left">Modular monolith (Module 10)</td><td style="text-align: left">One Go deployable with hexagonal modules; domain code depends on interfaces, never on database drivers</td></tr>
+<tr><td style="text-align: left">Picking stores by access pattern (Module 2)</td><td style="text-align: left">Three stores with one job each: MongoDB for content, Redis Streams as an ingest buffer, ClickHouse for analytics</td></tr>
+<tr><td style="text-align: left">Queues as a buffer (Module 6)</td><td style="text-align: left">The request appends to a Redis Stream and returns <code>202</code>; workers batch-insert into ClickHouse, so a slow database never slows the product</td></tr>
+<tr><td style="text-align: left">Batching (Module 1)</td><td style="text-align: left">Deduplicating a 500-event batch with one Redis round trip instead of 500 raised drain throughput from ~10k to 40-50k events/s</td></tr>
+<tr><td style="text-align: left">Idempotency (Module 6)</td><td style="text-align: left">Duplicate events are dropped twice: a Redis check on event ID, and <code>ReplacingMergeTree</code> in ClickHouse as a backstop</td></tr>
+<tr><td style="text-align: left">Read models (Module 10)</td><td style="text-align: left">Materialized views maintain daily rollup tables on insert, so dashboards read kilobytes instead of scanning raw events</td></tr>
+<tr><td style="text-align: left">Consistency vs. speed (Module 7)</td><td style="text-align: left">Approximate <code>uniq()</code> counts made side-by-side panels disagree; switching to <code>uniqExact()</code> made every panel agree</td></tr>
+<tr><td style="text-align: left">Circuit breakers (Module 9)</td><td style="text-align: left">Breakers on every store, and a lesson in what counts as a failure: a cache miss is a success, and a caller's cancellation is neither</td></tr>
+<tr><td style="text-align: left">Retry storms and jitter (Module 9)</td><td style="text-align: left">Breakers on every instance reopening at the same moment overloaded the database; random jitter on the cooldown fixed it</td></tr>
+</tbody></table>
+<div role="alert" class="alert alert-success alert-soft"><div><p><strong>Why read it</strong>: it shows the part interviews skip. Each textbook pattern needed a production fix before it behaved correctly, and the bug was often in a <em>classification</em> decision (what is a failure, what is invalid, what is a duplicate) rather than in the architecture itself.</p>
+</div></div>
+<hr />
+<h2 id="15-a-10-week-study-plan">15. A 10-Week Study Plan</h2>
+<p>Reading hours come from the lesson times in Archon's courses (about 21 hours for the HLD modules and 54 for the full LLD course). Add roughly the same again for practice: sketching capstones before reading the walkthroughs, and building small pieces in your own projects.</p>
+<table><thead><tr><th style="text-align: left">Week</th><th style="text-align: left">HLD (Reading)</th><th style="text-align: left">LLD (Reading)</th><th style="text-align: left">Practice</th></tr></thead><tbody>
+<tr><td style="text-align: left">1</td><td style="text-align: left">Module 1: Foundations (~2.8 h)</td><td style="text-align: left">13.1 OOP &amp; Modelling (~3.8 h)</td><td style="text-align: left">Estimate QPS and storage for 5 apps you use daily; sketch the URL shortener</td></tr>
+<tr><td style="text-align: left">2</td><td style="text-align: left">Module 2: Storage &amp; Databases (~5.2 h)</td><td style="text-align: left">—</td><td style="text-align: left"><code>EXPLAIN ANALYZE</code> your slow queries and add indexes; sketch Dropbox</td></tr>
+<tr><td style="text-align: left">3</td><td style="text-align: left">Modules 3-4: Caching, Networking (~3.4 h)</td><td style="text-align: left">13.2 Principles (~5.5 h)</td><td style="text-align: left">Add Redis cache-aside to a CRUD project and measure the speed-up</td></tr>
+<tr><td style="text-align: left">4</td><td style="text-align: left">Modules 5-6: APIs, Messaging (~2.8 h)</td><td style="text-align: left">13.3 Patterns, first half (~6 h)</td><td style="text-align: left">Move one slow task to a background queue; add idempotency keys to an endpoint</td></tr>
+<tr><td style="text-align: left">5</td><td style="text-align: left">Modules 7-8: Distributed Data, Coordination (~3.6 h)</td><td style="text-align: left">13.3 Patterns, second half (~6 h)</td><td style="text-align: left">Set up a Postgres read replica in Docker; sketch the KV store and payment system</td></tr>
+<tr><td style="text-align: left">6</td><td style="text-align: left">Modules 9-10: Reliability, Architecture (~2.4 h)</td><td style="text-align: left">13.4 Interview Method (~2.9 h)</td><td style="text-align: left">Add timeouts, retries with jitter, and a circuit breaker around one dependency; break it on purpose</td></tr>
+<tr><td style="text-align: left">7</td><td style="text-align: left">Module 11: Interview Method (~1.2 h)</td><td style="text-align: left">13.5 Concurrency (~4.2 h)</td><td style="text-align: left">Timed mock: Instagram. Solve parking lot in code</td></tr>
+<tr><td style="text-align: left">8</td><td style="text-align: left">Final capstones: Uber, Google Docs, YouTube</td><td style="text-align: left">13.6 Classic case studies (~9.3 h)</td><td style="text-align: left">Solve LRU and movie booking in code with tests</td></tr>
+<tr><td style="text-align: left">9</td><td style="text-align: left">Revisit your weakest two modules</td><td style="text-align: left">More case studies (pick ~8 h)</td><td style="text-align: left">Two mock HLD interviews with batchmates; swap roles</td></tr>
+<tr><td style="text-align: left">10</td><td style="text-align: left">Mixed mocks</td><td style="text-align: left">Splitwise and one machine-coding round (90 min)</td><td style="text-align: left">Two mock LLD interviews; review every mistake</td></tr>
+</tbody></table>
+<div role="alert" class="alert alert-info alert-soft"><div><p><strong>Building beats reading.</strong> A cache you added, a queue you drained, and a breaker you watched trip will make your interview answers specific in a way that videos will not. Pick one project and keep adding the building blocks from this roadmap to it.</p>
+</div></div>
+<hr />
+<h2 id="16-curated-resources">16. Curated Resources</h2>
+<p><strong>Start here (by a CC member)</strong></p>
+<div class="pretty-link-card not-prose group my-4"><a href="https://archon.ayushjadaun.com/system-design/course" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">Archon: System Design Course</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">The 11-module course this roadmap follows, with ordered lessons, a capstone walkthrough per module, and progress tracking.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>archon.ayushjadaun.com/system-design/course</span></div></div></div></a></div>
+<div class="pretty-link-card not-prose group my-4"><a href="https://archon.ayushjadaun.com/lld/" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">Archon: Low-Level Design Course</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">OOP, principles, every classic pattern, the LLD interview method, concurrency, and 25+ LLD case studies.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>archon.ayushjadaun.com/lld/</span></div></div></div></a></div>
+<div class="pretty-link-card not-prose group my-4"><a href="https://archon.ayushjadaun.com/system-design-interviews/" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">Archon: System Design Interview Walkthroughs</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">Full written walkthroughs of 40+ HLD problems, from URL shortener to stock exchange.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>archon.ayushjadaun.com/system-design-interviews/</span></div></div></div></a></div>
+<p><strong>Books</strong></p>
+<ul>
+<li><strong>Designing Data-Intensive Applications</strong> by Martin Kleppmann. The single best book on this subject. Its chapters on replication, partitioning, transactions, and consistency map directly to Modules 2, 7, and 8.</li>
+<li><strong>System Design Interview, Volumes 1 &amp; 2</strong> by Alex Xu (Volume 2 with Sahn Lam). Interview-shaped walkthroughs of the classic problems.</li>
+<li><strong>Head First Design Patterns</strong> by Eric Freeman and Elisabeth Robson. An approachable start for LLD patterns.</li>
+</ul>
+<p><strong>Free references</strong></p>
+<div class="pretty-link-card not-prose group my-4"><a href="https://github.com/donnemartin/system-design-primer" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">The System Design Primer</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">The most popular open-source system design study guide on GitHub, with topic summaries, case studies, and Anki flashcards.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>github.com/donnemartin/system-design-primer</span></div></div></div></a></div>
+<div class="pretty-link-card not-prose group my-4"><a href="https://aws.amazon.com/builders-library/" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">Amazon Builders' Library</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">How Amazon engineers handle timeouts, retries, backoff with jitter, load shedding, and caching in production.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>aws.amazon.com/builders-library/</span></div></div></div></a></div>
+<div class="pretty-link-card not-prose group my-4"><a href="https://sre.google/books/" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">Google SRE Books (free online)</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">The canonical texts on SLOs, error budgets, monitoring, and handling overload.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>sre.google/books/</span></div></div></div></a></div>
+<div class="pretty-link-card not-prose group my-4"><a href="https://jepsen.io/" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">Jepsen</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">Detailed analyses of how real databases behave under network partitions, and whether they keep the guarantees they advertise.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>jepsen.io/</span></div></div></div></a></div>
+<p><strong>Papers worth reading once</strong></p>
+<div class="pretty-link-card not-prose group my-4"><a href="https://raft.github.io/" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">Raft Consensus Algorithm</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">The Raft paper, In Search of an Understandable Consensus Algorithm, plus an interactive visualisation of leader election and log replication.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>raft.github.io/</span></div></div></div></a></div>
+<div class="pretty-link-card not-prose group my-4"><a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5"><div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">Dynamo: Amazon's Highly Available Key-value Store (2007)</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div><p class="pretty-link-description text-sm leading-relaxed mb-2">The paper behind leaderless replication, quorums, consistent hashing, and vector clocks in practice.</p><div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pd…</span></div></div></div></a></div>
+<p>Also worth finding: the Google <strong>Bigtable</strong>, <strong>Spanner</strong>, and <strong>MapReduce</strong> papers.</p>
+<p><strong>Engineering blogs and creators</strong></p>
+<ul>
+<li>Company engineering blogs (Discord, Uber, Netflix, Cloudflare, Stripe, Zerodha, Swiggy, Zomato). Read the posts about migrations and outages; they show real trade-offs.</li>
+<li><strong>ByteByteGo</strong> (Alex Xu): short visual explainers.</li>
+<li><strong>Gaurav Sen</strong> and <strong>Arpit Bhayani</strong>: Indian educators with deep system design content.</li>
+<li><strong>Concept &amp;&amp; Coding</strong> (Shrayansh Jain): a thorough LLD playlist, Hindi-friendly.</li>
+</ul>
+<hr />
+<h2 id="17-where-to-next-in-the-cc-ecosystem">17. Where to Next in the CC Ecosystem</h2>
+<ul>
+<li><strong><a href="https://cc-club.in/roadmaps/java-spring-boot/">Java &amp; Spring Boot Roadmap</a></strong>: build the backend services you design here, with transactions, caching, and production essentials.</li>
+<li><strong><a href="https://cc-club.in/roadmaps/web-development/">Web Development Roadmap</a></strong>: the full-stack applications these designs serve, from the browser to the API.</li>
+<li><strong><a href="https://cc-club.in/roadmaps/devops/">DevOps Roadmap</a></strong>: deploy, scale, and observe your designs with Docker, Kubernetes, and Prometheus.</li>
+<li><strong><a href="https://cc-club.in/roadmaps/sysadmin/">System Administration Roadmap</a></strong>: the Linux and networking layer every distributed system runs on.</li>
+<li><strong><a href="https://cc-club.in/roadmaps/competitive-programming/">Competitive Programming Roadmap</a></strong>: the DSA rounds that come before the design rounds in most placement processes.</li>
+</ul>
+
+
+    
+    
+
+    
+    <div class="mt-8 pt-6 border-t border-gray-500/15">
+        <div class="flex flex-wrap items-center gap-4">
+            <a href="https://github.com/CC-MNNIT/cc-website/edit/main//content/roadmaps/system-design.md" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm text-base-content/60 hover:text-base-content transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+                <span>Edit this page</span>
+            </a>
+            
+            
+            
+                
+                
+            
+            
+            <button onclick="navigator.clipboard.writeText(window.location.href).then(() => { this.innerHTML = this.innerHTML.replace('Copy URL', 'Copied!'); setTimeout(() => { this.innerHTML = this.innerHTML.replace('Copied!', 'Copy URL'); }, 2000); }).catch(() => { console.error('Failed to copy URL'); })" class="inline-flex items-center gap-2 text-sm text-base-content/60 hover:text-base-content transition-colors cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                </svg>
+                <span>Copy URL</span>
+            </button>
+            
+            
+            <a href="https://twitter.com/intent/tweet?url=https%3A//cc-club.in/roadmaps/system-design/&text=System%20Design%20Roadmap" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm text-base-content/60 hover:text-base-content transition-colors">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                </svg>
+                <span>Share on X</span>
+            </a>
+            
+        </div>
+    </div>
+    
+
+
+                        
+
+
+
+                        <nav class="mt-12 pt-8 border-t border-gray-500/15">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="prev-nav-item">
+                                    
+    
+        <a class="nav-button nav-button-prev group" href="https://cc-club.in/roadmaps/competitive-programming/">
+            <div class="nav-button-content">
+                <div class="nav-button-direction">
+                    <svg class="w-5 h-5 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    <span class="nav-button-label">Previous</span>
+                </div>
+                <div class="nav-button-title">Competitive Programming Mastery Roadmap</div>
+            </div>
+        </a>
+    
+
+                                </div>
+                                <div class="next-nav-item">
+                                    
+    
+        
+        
+        
+            
+            
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+        
+            
+            
+            
+        
+            
+            
+            
+        
+            
+            
+            
+        
+            
+            
+            
+        
+            
+            
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+                    
+                
+            
+        
+            
+            
+                <a class="nav-button nav-button-next group" href="https://cc-club.in/contact/">
+                    <div class="nav-button-content">
+                        <div class="nav-button-direction">
+                            <span class="nav-button-label">Next</span>
+                            <svg class="w-5 h-5 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </div>
+                        <div class="nav-button-title">Get in Touch</div>
+                    </div>
+                </a>
+                
+            
+            
+        
+    
+
+                                </div>
+                            </div>
+                        </nav>
+                    </main>
+            
+
+                    
+                        
+
+<div class="hidden lg:block" data-toc-expand="true">
+    <div class="sticky top-20 px-4 py-2 border-l border-gray-500/15">
+        <h4 class="text-lg font-bold mb-1">ON THIS PAGE</h4>
+            <ul class="menu menu-sm toc-menu">
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#1-orientation" class="toc-link">1. Orientation</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#1-1-what-system-design-actually-covers" class="toc-link">1.1 What System Design Actually Covers</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#1-2-hld-vs-lld" class="toc-link">1.2 HLD vs. LLD</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#1-3-where-are-you-starting-from" class="toc-link">1.3 Where Are You Starting From?</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#2-module-1-foundations-scaling-estimation" class="toc-link">2. Module 1: Foundations, Scaling &amp; Estimation</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#2-1-the-request-path" class="toc-link">2.1 The Request Path</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#2-2-from-one-server-to-a-million-users" class="toc-link">2.2 From One Server to a Million Users</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#2-3-requirements-come-first" class="toc-link">2.3 Requirements Come First</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#2-4-latency-numbers-worth-memorising" class="toc-link">2.4 Latency Numbers Worth Memorising</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#2-5-back-of-the-envelope-estimation" class="toc-link">2.5 Back-of-the-Envelope Estimation</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#2-6-capstone-sketch-url-shortener" class="toc-link">2.6 Capstone Sketch: URL Shortener</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#3-module-2-storage-databases" class="toc-link">3. Module 2: Storage &amp; Databases</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#3-1-picking-a-family" class="toc-link">3.1 Picking a Family</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#3-2-how-databases-store-and-find-data" class="toc-link">3.2 How Databases Store and Find Data</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#3-3-transactions-concurrent-updates" class="toc-link">3.3 Transactions &amp; Concurrent Updates</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#3-4-schema-design-for-access-patterns" class="toc-link">3.4 Schema Design for Access Patterns</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#3-5-blob-object-storage" class="toc-link">3.5 Blob &amp; Object Storage</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#4-module-3-caching" class="toc-link">4. Module 3: Caching</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#4-1-strategies" class="toc-link">4.1 Strategies</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#4-2-the-problems-you-must-be-able-to-discuss" class="toc-link">4.2 The Problems You Must Be Able to Discuss</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#4-3-consistent-hashing" class="toc-link">4.3 Consistent Hashing</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#5-module-4-networking-cdns-load-balancing" class="toc-link">5. Module 4: Networking, CDNs &amp; Load Balancing</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#5-1-protocols-in-one-pass" class="toc-link">5.1 Protocols in One Pass</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#5-2-cdns" class="toc-link">5.2 CDNs</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#5-3-load-balancers-reverse-proxies" class="toc-link">5.3 Load Balancers &amp; Reverse Proxies</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#6-module-5-apis-real-time-communication" class="toc-link">6. Module 5: APIs &amp; Real-Time Communication</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#6-1-choosing-a-communication-style" class="toc-link">6.1 Choosing a Communication Style</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#6-2-details-interviewers-probe" class="toc-link">6.2 Details Interviewers Probe</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#6-3-rate-limiting" class="toc-link">6.3 Rate Limiting</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#6-4-real-time-example-chat" class="toc-link">6.4 Real-Time Example: Chat</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#7-module-6-asynchronous-processing-messaging" class="toc-link">7. Module 6: Asynchronous Processing &amp; Messaging</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#7-1-why-queues" class="toc-link">7.1 Why Queues</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#7-2-concepts-to-know" class="toc-link">7.2 Concepts to Know</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#7-3-idempotency-safe-retries" class="toc-link">7.3 Idempotency &amp; Safe Retries</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#7-4-capstone-sketch-notification-system" class="toc-link">7.4 Capstone Sketch: Notification System</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#8-module-7-distributed-data-replication-partitioning-consistency" class="toc-link">8. Module 7: Distributed Data: Replication, Partitioning &amp; Consistency</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#8-1-replication" class="toc-link">8.1 Replication</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#8-2-cap-and-pacelc" class="toc-link">8.2 CAP and PACELC</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#8-3-consistency-models" class="toc-link">8.3 Consistency Models</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#8-4-partitioning-sharding" class="toc-link">8.4 Partitioning &amp; Sharding</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#9-module-8-coordination-time-leaders-transactions" class="toc-link">9. Module 8: Coordination: Time, Leaders &amp; Transactions</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#9-1-time-and-ordering" class="toc-link">9.1 Time and Ordering</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#9-2-leader-election-consensus-locks" class="toc-link">9.2 Leader Election, Consensus &amp; Locks</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#9-3-distributed-transactions-2pc-sagas-the-outbox" class="toc-link">9.3 Distributed Transactions: 2PC, Sagas &amp; the Outbox</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#9-4-the-exactly-once-myth" class="toc-link">9.4 The Exactly-Once Myth</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#10-module-9-reliability-security-observability" class="toc-link">10. Module 9: Reliability, Security &amp; Observability</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#10-1-stability-patterns" class="toc-link">10.1 Stability Patterns</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#10-2-security-in-design" class="toc-link">10.2 Security in Design</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#10-3-observability-slos" class="toc-link">10.3 Observability &amp; SLOs</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#11-module-10-advanced-architecture" class="toc-link">11. Module 10: Advanced Architecture</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#11-1-monolith-modular-monolith-microservices" class="toc-link">11.1 Monolith → Modular Monolith → Microservices</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#11-2-cqrs-event-sourcing-serverless" class="toc-link">11.2 CQRS, Event Sourcing &amp; Serverless</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#11-3-multi-region-search-geospatial" class="toc-link">11.3 Multi-Region, Search &amp; Geospatial</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#11-4-capstone-sketch-ride-matching" class="toc-link">11.4 Capstone Sketch: Ride Matching</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#12-module-11-the-interview-method" class="toc-link">12. Module 11: The Interview Method</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#12-1-a-45-minute-framework" class="toc-link">12.1 A 45-Minute Framework</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#12-2-driving-the-conversation" class="toc-link">12.2 Driving the Conversation</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#12-3-practice-problem-news-feed" class="toc-link">12.3 Practice Problem: News Feed</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#12-4-common-mistakes" class="toc-link">12.4 Common Mistakes</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <details class="toc-details" open>
+                        <summary>
+                            <a href="https://cc-club.in/roadmaps/system-design/#13-module-12-low-level-design-lld" class="toc-link">13. Module 12: Low-Level Design (LLD)</a>
+                        </summary>
+                        <ul>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#13-1-oop-modelling" class="toc-link">13.1 OOP &amp; Modelling</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#13-2-design-principles" class="toc-link">13.2 Design Principles</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#13-3-design-patterns-that-actually-come-up" class="toc-link">13.3 Design Patterns That Actually Come Up</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#13-4-the-lld-interview-method" class="toc-link">13.4 The LLD Interview Method</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#13-5-concurrency-in-lld" class="toc-link">13.5 Concurrency in LLD</a>
+                                </li>
+                            
+                                <li>
+                                    <a href="https://cc-club.in/roadmaps/system-design/#13-6-classic-case-studies" class="toc-link">13.6 Classic Case Studies</a>
+                                </li>
+                            
+                        </ul>
+                    </details>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/roadmaps/system-design/#14-a-real-world-case-study-from-cc-pulse" class="toc-link">14. A Real-World Case Study from CC: Pulse</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/roadmaps/system-design/#15-a-10-week-study-plan" class="toc-link">15. A 10-Week Study Plan</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/roadmaps/system-design/#16-curated-resources" class="toc-link">16. Curated Resources</a>
+                    
+                </li>
+            
+                <li>
+                    
+                    <a href="https://cc-club.in/roadmaps/system-design/#17-where-to-next-in-the-cc-ecosystem" class="toc-link">17. Where to Next in the CC Ecosystem</a>
+                    
+                </li>
+            
+            </ul>
+    </div>
+</div>
+
+
+                    
+                    
+                </div>
+            
+            </div>
+
+            <script>
+              // Determine theme: localStorage > extra.default_colorset > cc-dark
+              // Expose theme config for global use (e.g., js/theme.js)
+              
+              
+              
+                  
+                  
+                  
+                  
+              
+              window.defaultColorset = "dark";
+              window.darkBrightness = "normal";
+              window.lightBrightness = "normal";
+              window.themeMap = { "dark": "cc-dark", "light": "cc-light" };
+              window.fallbackTheme = window.themeMap[window.defaultColorset] || "cc-dark";
+
+              // Theme mapping - user-facing names are the theme identifiers
+              var themeMapping = { "cc-dark": "cc-dark", "cc-light": "cc-light" };
+              var currentUserTheme = window.getSavedTheme() || window.fallbackTheme;
+              var actualTheme = themeMapping[currentUserTheme] || currentUserTheme;
+
+              // Initialize and render Mermaid diagrams dynamically with the active theme
+              var isRenderingMermaid = false;
+              var pendingMermaidTheme = null;
+
+              window.renderMermaidDiagrams = async function(theme) {
+                if (typeof mermaid === 'undefined') {
+                  return;
+                }
+
+                var activeTheme = theme || window.getSavedTheme() || window.fallbackTheme || 'cc-dark';
+
+                if (isRenderingMermaid) {
+                  pendingMermaidTheme = activeTheme;
+                  return;
+                }
+
+                isRenderingMermaid = true;
+
+                try {
+                  var isLight = (activeTheme === 'cc-light' || activeTheme === 'light');
+                  var mermaidTheme = isLight ? 'default' : 'dark';
+
+                  var mermaidElements = document.querySelectorAll('.mermaid');
+                  if (mermaidElements.length === 0) {
+                    isRenderingMermaid = false;
+                    return;
+                  }
+
+                  // 1. Cache raw diagram text before initial render
+                  mermaidElements.forEach(function(elem) {
+                    if (!elem.getAttribute('data-mermaid-src')) {
+                      elem.setAttribute('data-mermaid-src', elem.textContent.trim());
+                    }
+                  });
+
+                  // 2. Re-initialize Mermaid config with the new theme
+                  mermaid.initialize({
+                    startOnLoad: false,
+                    theme: mermaidTheme,
+                    securityLevel: 'loose',
+                    fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+                    flowchart: {
+                      htmlLabels: true,
+                      useMaxWidth: true,
+                      curve: 'basis',
+                      wrappingWidth: 260,
+                      diagramPadding: 28,
+                      // Keep subgraph titles from overlapping node shapes
+                      subGraphTitleMargin: { top: 10, bottom: 6 }
+                    }
+                  });
+
+                  // 3. Restore original diagram code and reset data-processed flag
+                  mermaidElements.forEach(function(elem) {
+                    var src = elem.getAttribute('data-mermaid-src');
+                    if (src) {
+                      elem.textContent = src;
+                      elem.removeAttribute('data-processed');
+                    }
+                  });
+
+                  // 3.5 Wait for web fonts before measuring: if Mermaid measures
+                  // label text with fallback font metrics and then paints with the
+                  // loaded Inter font, labels overflow their shapes.
+                  try {
+                    await Promise.all([
+                      document.fonts.load('400 16px Inter'),
+                      document.fonts.load('600 16px Inter'),
+                      document.fonts.load('700 16px Inter'),
+                    ]);
+                    await document.fonts.ready;
+                  } catch (fontError) {
+                    // Font loading API unavailable — render with fallback metrics
+                  }
+
+                  // 4. Re-run Mermaid to generate fresh SVGs for the active theme
+                  await mermaid.run({
+                    nodes: mermaidElements
+                  });
+                } catch (e) {
+                  console.error('Error rendering Mermaid diagram:', e);
+                } finally {
+                  isRenderingMermaid = false;
+                  if (pendingMermaidTheme !== null) {
+                    var nextTheme = pendingMermaidTheme;
+                    pendingMermaidTheme = null;
+                    window.renderMermaidDiagrams(nextTheme);
+                  }
+                }
+              };
+
+              window.initMermaid = function() {
+                var currentTheme = window.getSavedTheme() || window.fallbackTheme || 'cc-dark';
+                var runInitial = function() {
+                  window.renderMermaidDiagrams(currentTheme);
+                };
+
+                if (document.readyState === 'loading') {
+                  document.addEventListener('DOMContentLoaded', runInitial);
+                } else {
+                  runInitial();
+                }
+              };
+
+              // Auto-initialize if Mermaid is already loaded
+              if (typeof mermaid !== 'undefined') {
+                window.initMermaid();
+              }
+            </script>
+
+            
+<footer class="site-footer">
+    <!-- Main footer content -->
+    <div class="w-full py-16 px-6">
+        <div class="max-w-7xl mx-auto">
+            <!-- Footer grid -->
+            <div class="footer-content">
+                
+                <!-- Column 1: About/Logo -->
+                <div class="footer-col space-y-4">
+                    <div class="footer-logo-container">
+                        
+                        <img src="https://cc-club.in/images/logo/cclogo.webp" alt="Logo" class="footer-logo">
+                        
+                        <h3>
+                            CC Club MNNIT
+                        </h3>
+                    </div>
+                    <p>
+                        Our mission since 2010 at MNNIT is to develop in you a passion for problem-solving, critical thinking, innovation and computer science. We strive to achieve this goal through means of events, classes and industry connects.
+                    </p>
+                </div>
+
+                <!-- Column 2: Quick Links -->
+                <div class="footer-col space-y-4">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        
+                            
+                            <li>
+                                <a href="https://cc-club.in/team">
+                                    Our Team
+                                </a>
+                            </li>
+                            
+                            <li>
+                                <a href="https://cc-club.in/blog">
+                                    Blogs
+                                </a>
+                            </li>
+                            
+                            <li>
+                                <a href="https://cc-club.in/projects">
+                                    Projects
+                                </a>
+                            </li>
+                            
+                        
+                    </ul>
+                </div>
+
+                <!-- Column 3: Contact -->
+                <div class="footer-col space-y-4">
+                    <h4>Contact</h4>
+                    <div class="space-y-3">
+                        
+                        <p>
+                            <i class="fas fa-envelope"></i>
+                            computer.club@mnnit.ac.in
+                        </p>
+                        
+                        
+                        <p>
+                            <i class="fas fa-map-marker-alt"></i>
+                            MNNIT Allahabad, Prayagraj, UP - 211004
+                        </p>
+                        
+                    </div>
+                </div>
+
+                <!-- Column 4: Social Links -->
+                <div class="footer-col space-y-4">
+                    <h4>Follow Us</h4>
+                    <div class="social-links">
+                        
+                            
+                            
+                            <a href="https://www.instagram.com/cc.club.mnnit/" aria-label="Instagram">
+                                <i class="fab fa-instagram"></i>
+                            </a>
+                            
+                            
+                            
+                            <a href="https://www.linkedin.com/company/computer-coding-club-mnnit/" aria-label="LinkedIn">
+                                <i class="fab fa-linkedin"></i>
+                            </a>
+                            
+                            
+                            <a href="https://github.com/CC-MNNIT" aria-label="GitHub">
+                                <i class="fab fa-github"></i>
+                            </a>
+                            
+                            
+                            <a href="https://discord.gg/EDv6fM5yUm" aria-label="Discord">
+                                <i class="fab fa-discord"></i>
+                            </a>
+                            
+                        
+                    </div>
+                    <p>
+                        Connect to stay updated about our events, projects and blogs!
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer bottom -->
+    <div class="footer-bottom">
+        <p>&copy; 2026 Computer Coding Club. All rights reserved.</p>
+        <div class="footer-made-with">
+            <p>Made with</p>
+            <i class="fas fa-heart"></i>
+            <p>by Team CC</p>
+        </div>
+    </div>
+</footer>
+
+        </div>
+
+        
+        
+        <div id="sidebar" class="drawer-side pt-16 border-r border-gray-500/15 overflow-hidden">
+            
+                
+
+
+
+
+
+    
+
+
+
+    
+
+
+
+
+
+    
+    
+        
+        
+    
+
+
+
+
+
+<label for="my-drawer-2" class="drawer-overlay"></label>
+<div class="mt-16 w-68 h-[calc(100vh-4rem)] bg-base-100 text-base-content flex flex-col overflow-auto thin-scrollbar">
+    
+    <div class="px-2 pt-4 pb-0 flex flex-col items-center gap-2">
+        <div class="w-full flex items-center gap-2">
+            <label for="search-modal" class="input w-full flex items-center justify-between text-left bg-base-100 cursor-pointer border-gray-500/15 hover:border-gray-500/55 hover:border-1 transition" aria-label="Search">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span class="text-gray-400"><kbd class="kbd">⌘</kbd><kbd class="kbd">K</kbd></span>
+            </label>
+        </div>
+    </div>
+    
+    
+    
+    <div class="lg:hidden px-4 py-2 border-b border-gray-500/10">
+        <div class="text-xs font-semibold text-gray-400 mb-2">QUICK NAV</div>
+        <ul class="menu menu-compact">
+            
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/about" class="text-sm">
+                            
+                            <i class="fa-solid fa-circle-info mr-2"></i>
+                            About
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/blog" class="text-sm">
+                            
+                            <i class="fa-solid fa-blog mr-2"></i>
+                            Blog
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/events" class="text-sm">
+                            
+                            <i class="fa-solid fa-calendar-days mr-2"></i>
+                            Events
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://drive.google.com/file/d/1f7eJdgjX0p9CanHlK5bGkmdARIa4ErHZ/view" class="text-sm" target="_blank" rel="noopener noreferrer">
+                            
+                            <i class="fa-solid fa-calendar-check mr-2"></i>
+                            Calendar
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/projects" class="text-sm">
+                            
+                            <i class="fa-solid fa-code-branch mr-2"></i>
+                            Projects
+                        </a></li>
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/roadmaps" class="text-sm">
+                            
+                            <i class="fa-solid fa-route mr-2"></i>
+                            Roadmaps
+                        </a></li>
+                    
+                
+                    
+                        
+                            <li>
+                                
+                                    <a href="https://cc-club.in/team" class="text-sm">
+                                
+                                <i class="fa-solid fa-user-group mr-2"></i>
+                                Current Team
+                            </a></li>
+                        
+                    
+                
+                    
+                        <li>
+                            
+                                <a href="https://cc-club.in/contact" class="text-sm">
+                            
+                            <i class="fa-solid fa-envelope mr-2"></i>
+                            Contact
+                        </a></li>
+                    
+                
+            
+        </ul>
+    </div>
+    
+    
+    
+    
+    
+    <div class="hidden lg:block px-4 py-2 font-bold text-lg border-b border-gray-500/10 mb-2">
+        <a href="https://cc-club.in/roadmaps/" class="hover:text-primary transition-colors">Learning Roadmaps</a>
+    </div>
+
+    
+    
+    <ul class="hidden lg:block menu w-full flex-grow">
+        
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/web-development">Web Development Master Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/java-spring-boot">Java &amp; Spring Boot Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/machine-learning">Machine Learning Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/open-source">Open Source Contribution Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/mobile-development">Mobile Application Development Master Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/android">Kotlin &amp; Native Android Development Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/flutter">Flutter &amp; Dart Cross-platform Development Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/react-native">React Native &amp; Expo Cross-platform Development Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/ios">Swift &amp; Native iOS Development Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/desktop-development">Desktop Application Development Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/sysadmin">System Administration Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/devops">DevOps Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/blockchain">Blockchain Development Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/cybersecurity">Cybersecurity Engineering Roadmap</a></li>
+        
+            <li ><a class="hover:no-underline" href="https://cc-club.in/roadmaps/competitive-programming">Competitive Programming Mastery Roadmap</a></li>
+        
+            <li class="rounded bg-gray-500/15"><a class="hover:no-underline" href="https://cc-club.in/roadmaps/system-design">System Design Roadmap</a></li>
+        
+        
+        
+        
+    </ul>
+    
+</div>
+
+            
+        </div>
+        
+        <script>
+            // Apply sidebar preference immediately to prevent FOUC
+            (function() {
+                try {
+                    var savedState = localStorage.getItem('sidebar-state');
+                    var sidebar = document.getElementById('sidebar');
+                    if (savedState === 'closed' && sidebar) {
+                        sidebar.classList.add('sidebar-closed');
+                    }
+                } catch (e) {}
+            })();
+        </script>
+    </div>
+
+    
+        <script type="text/javascript" src="https://cc-club.in/js/theme.js"></script>
+        
+        <!-- Lazy load search functionality -->
+        <script>
+            var searchLoaded = false;
+            var searchLoadCallbacks = [];
+            
+            function loadSearchLibraries(callback) {
+                // If already loaded, execute callback immediately
+                if (searchLoaded && typeof Fuse !== 'undefined' && window.searchIndex) {
+                    if (callback) callback();
+                    return;
+                }
+                
+                // Add callback to queue
+                if (callback) searchLoadCallbacks.push(callback);
+                
+                // If already loading, don't start again
+                if (searchLoaded) return;
+                searchLoaded = true;
+                
+                // Show loading indicator in search input
+                var searchInput = document.getElementById('search');
+                if (searchInput) {
+                    searchInput.placeholder = 'Loading search...';
+                    searchInput.disabled = true;
+                }
+                
+                // Load Fuse.js
+                var fuseScript = document.createElement('script');
+                fuseScript.src = 'https://cc-club.in/fuse.min.js';
+                
+                // Load search index after Fuse.js
+                fuseScript.onload = function() {
+                    var searchIndexScript = document.createElement('script');
+                    searchIndexScript.src = 'https://cc-club.in/search_index.en.js';
+                    searchIndexScript.onload = function() {
+                        // Re-enable search input
+                        if (searchInput) {
+                            searchInput.placeholder = 'Search documentation...';
+                            searchInput.disabled = false;
+                            searchInput.focus();
+                        }
+                        
+                        // Initialize search functionality
+                        if (typeof initSearch === 'function') {
+                            initSearch();
+                        }
+                        
+                        // Execute all queued callbacks
+                        searchLoadCallbacks.forEach(function(cb) { cb(); });
+                        searchLoadCallbacks = [];
+                    };
+                    document.body.appendChild(searchIndexScript);
+                };
+                
+                document.body.appendChild(fuseScript);
+            }
+            
+            // Load search on first interaction with search modal
+            document.addEventListener('DOMContentLoaded', function() {
+                var searchModal = document.getElementById('search-modal');
+                if (searchModal) {
+                    searchModal.addEventListener('change', function() {
+                        if (this.checked) {
+                            loadSearchLibraries();
+                        }
+                    });
+                }
+                
+                // Also load on Ctrl+K / Cmd+K
+                document.addEventListener('keydown', function(e) {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                        loadSearchLibraries();
+                    }
+                });
+            });
+        </script>
+        
+        
+        <script>
+            // Desktop Sidebar Toggle Logic
+            document.addEventListener('DOMContentLoaded', function() {
+                var toggleBtn = document.getElementById('desktop-sidebar-toggle');
+                var sidebar = document.getElementById('sidebar');
+                
+                if (toggleBtn && sidebar) {
+                    // Toggle handler
+                    toggleBtn.addEventListener('click', function() {
+                        // Check if closed by checking for class
+                        var isClosed = sidebar.classList.contains('sidebar-closed');
+                        
+                        if (isClosed) {
+                            // Opening
+                            sidebar.classList.remove('sidebar-closed');
+                            localStorage.setItem('sidebar-state', 'open');
+                        } else {
+                            // Closing
+                            sidebar.classList.add('sidebar-closed');
+                            localStorage.setItem('sidebar-state', 'closed');
+                        }
+                    });
+                }
+            });
+        </script>
+    
+</body>
+</html>
