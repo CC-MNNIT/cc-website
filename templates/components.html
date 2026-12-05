@@ -240,6 +240,19 @@
       {% elif config.extra.default_thumbnail %}
       <meta property="og:image" content="{{ get_url(path=config.extra.default_thumbnail) | safe }}" />
       {% endif %}
+      {% if page and page.relative_path is starting_with(pat="blog/") %}
+      {%- set ld_authors = [] -%}
+      {%- if page.extra.authors is defined and page.extra.authors -%}
+        {%- for a in page.extra.authors -%}{%- if a.name is defined -%}{%- set_global ld_authors = [...ld_authors, {"@type": "Person", "name": a.name}] -%}{%- else -%}{%- set_global ld_authors = [...ld_authors, {"@type": "Person", "name": a}] -%}{%- endif -%}{%- endfor -%}
+      {%- elif page.extra.author is defined and page.extra.author -%}
+        {%- set_global ld_authors = [{"@type": "Person", "name": page.extra.author}] -%}
+        {%- if page.extra.author2 is defined and page.extra.author2 -%}{%- set_global ld_authors = [...ld_authors, {"@type": "Person", "name": page.extra.author2}] -%}{%- endif -%}
+      {%- endif -%}
+      {%- if page.extra.thumbnail -%}{%- set ld_image = get_url(path=page.extra.thumbnail) -%}{%- else -%}{%- set ld_image = get_url(path=config.extra.default_thumbnail) -%}{%- endif -%}
+      {%- if page.updated -%}{%- set ld_modified = page.updated -%}{%- else -%}{%- set ld_modified = page.date -%}{%- endif -%}
+      {%- set ld = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": page.title, "description": page.description | default(value=""), "datePublished": page.date, "dateModified": ld_modified, "author": ld_authors, "image": ld_image, "url": page.permalink, "mainEntityOfPage": {"@type": "WebPage", "@id": page.permalink}, "publisher": {"@type": "Organization", "name": "Computer Coding Club", "logo": {"@type": "ImageObject", "url": get_url(path=config.extra.default_thumbnail)}}} -%}
+      <script type="application/ld+json">{{ ld | json_encode | replace(from="<", to="<") | safe }}</script>
+      {% endif %}
 
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content="{% if page %}{{ page.title }}{% elif section and section.title %}{{ section.title }}{% else %}{{ config.title }}{% endif %}" />
