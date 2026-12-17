@@ -199,6 +199,9 @@
         <loc>https://cc-club.in/roadmaps/cybersecurity/</loc>
     </url>
     <url>
+        <loc>https://cc-club.in/roadmaps/deep-learning/</loc>
+    </url>
+    <url>
         <loc>https://cc-club.in/roadmaps/desktop-development/</loc>
     </url>
     <url>
@@ -206,6 +209,9 @@
     </url>
     <url>
         <loc>https://cc-club.in/roadmaps/flutter/</loc>
+    </url>
+    <url>
+        <loc>https://cc-club.in/roadmaps/gsoc/</loc>
     </url>
     <url>
         <loc>https://cc-club.in/roadmaps/ios/</loc>
