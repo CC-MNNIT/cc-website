@@ -1,6 +1,6 @@
 +++
 title = "Kotlin & Native Android Development Roadmap"
-weight = 6
+weight = 8
 description = "A comprehensive, practical guide to mastering native Android development with modern Kotlin, Jetpack Compose, Clean Architecture, Coroutines, Room, and production engineering."
 
 [extra]

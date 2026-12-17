@@ -1,6 +1,6 @@
 +++
 title = "System Administration Roadmap"
-weight = 11
+weight = 13
 description = "A comprehensive, practical guide to mastering system administration: computer systems architecture, Linux internals, networking, service management, storage and backups, security hardening, performance diagnostics, and automated infrastructure operations."
 
 [extra]

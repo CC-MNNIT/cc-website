@@ -1,6 +1,6 @@
 +++
 title = "Swift & Native iOS Development Roadmap"
-weight = 9
+weight = 11
 description = "A comprehensive, practical guide to mastering native Apple application development with modern Swift 6, SwiftUI, the Observation framework, SwiftData, structured concurrency, and App Store distribution."
 
 [extra]

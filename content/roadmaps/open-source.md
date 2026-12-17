@@ -1,6 +1,6 @@
 +++
 title = "Open Source Contribution Roadmap"
-weight = 4
+weight = 5
 description = "A comprehensive, practical guide to navigating open-source software, mastering Git collaboration, contributing to real-world codebases, and engaging with developer communities."
 
 [extra]
@@ -22,7 +22,7 @@ For college students and developers, participating in open source is one of the 
 
 Yet, stepping into open source can feel daunting. Many beginners hesitate because of common misconceptions: they assume they must be veteran developers, believe that only writing code counts, or feel paralyzed when opening a repository containing thousands of files.
 
-This roadmap is designed to dismantle those barriers. It takes you systematically from initial curiosity to becoming an independent, confident contributor and community steward.
+This roadmap is designed to dismantle those barriers. It takes you systematically from initial curiosity to becoming an independent, confident contributor and community steward — and it is **Part 1 of a two-part series**: the sequel, our [GSoC 2027 Roadmap](@/roadmaps/gsoc.md), shows you how to convert these exact skills into a selected, funded Google Summer of Code project.
 
 ---
 
@@ -586,7 +586,7 @@ Maintainers balance open source with full-time careers, families, and personal l
 
 ## 9. Structured Mentorship Programs & Fellowships
 
-Once you have mastered Git fundamentals and made a few open-source contributions, structured mentorship programs offer paid stipends, formal guidance from veteran engineers, and deep industry recognition.
+Once you have mastered Git fundamentals and made a few open-source contributions, structured mentorship programs offer paid stipends, formal guidance from veteran engineers, and deep industry recognition. This section gives you the lay of the land; the **[GSoC 2027 Roadmap](@/roadmaps/gsoc.md)** (Part 2 of this series) is the full playbook for the flagship program.
 
 {% <alert_info> %}
 **The Golden Rule of Open Source Programs**: Programs do not select candidates who show up three days before the deadline asking *"How do I get selected?"*. Organizations select contributors who have already spent 1 to 3 months exploring the project, engaging in discussions, and submitting initial PRs.
@@ -609,19 +609,12 @@ Once you have mastered Git fundamentals and made a few open-source contributions
 
 ### 9.2 Deep Dive: Google Summer of Code (GSoC)
 
-GSoC is the most recognized global mentorship program. Here is how to prepare effectively:
+GSoC is the most recognized global mentorship program, and our dedicated **[GSoC 2027 Roadmap](@/roadmaps/gsoc.md)** is the complete, always-current playbook for it (expected 2027 timeline, org vetting, proposal template, AI-policy compliance). The essentials:
 
-* **Eligibility Reality**: In 2022, Google expanded GSoC beyond enrolled university students. Any developer 18 years or older who is an open-source beginner is eligible to participate.
-* **Project Sizing**: GSoC offers three project tiers:
-  * **Small**: ~90 hours (suitable for concise enhancements or feature additions).
-  * **Medium**: ~175 hours (standard 12-week feature project).
-  * **Large**: ~350 hours (ambitious architectural overhaul, with extensions up to 22 weeks).
-* **Hunting Organizations with Historical Data**: Rather than manually sifting through hundreds of links on the official portal, use **[GSoC Organizations Dev](https://www.gsocorganizations.dev/)**. It allows you to search and filter organizations across past editions by programming language, topic, and total participation history. Targeting recurring organizations (those selected for 3+ consecutive years) significantly increases predictability and helps you find active communities matching your exact tech stack.
-* **Strategic Timeline**:
-  * **January – February**: Organizations are announced on the GSoC portal. Shortlist 2 to 3 organizations matching your tech stack. Join their communication channels (Mailing lists, Zulip, Discord, Slack).
-  * **February – March**: Build the project locally. Solve 1 or 2 small issues or improve documentation to demonstrate reliability. Discuss project ideas publicly with mentors.
-  * **March – April**: Submit your formal proposal via the GSoC dashboard. A great proposal includes background research, detailed weekly milestones, architecture diagrams, and testing strategies.
-  * **May – August**: The official coding period. Deliver weekly updates, pass midterm evaluations, and submit final code.
+* **Eligibility Reality**: Any developer 18 years or older who is a student **or** an open-source beginner is eligible — you do not need to be enrolled in a university.
+* **Project Sizing**: Three tiers — **Small** (~90 hours), **Medium** (~175 hours, standard 12-week project), **Large** (~350 hours, ambitious overhauls with extensions up to 22 weeks).
+* **The one rule that matters**: mentors select contributors whose *merged PRs* they already trust. Everything else — proposal polish, chat presence, interview performance — only amplifies a real contribution record.
+* **Stipends are PPP-adjusted** by country across the three tiers; check the official stipends page linked in the GSoC roadmap for your exact amount.
 
 ### 9.3 Deep Dive: LFX Mentorship
 
@@ -751,3 +744,11 @@ Explore these curated, authoritative references to deepen your open-source maste
 {{<pretty_link url="https://www.outreachy.org/" title="Outreachy Internships" description="Paid remote internships for underrepresented contributors with comprehensive guides on the initial contribution process." />}}
 
 {{<pretty_link url="https://www.contributor-covenant.org/" title="Contributor Covenant" description="The industry standard Code of Conduct used by thousands of open-source communities to foster welcoming, inclusive collaboration." />}}
+
+---
+
+## Where to Next: Turning Open Source into GSoC
+
+Once you are comfortable with Git, pull request reviews, and navigating real repositories, the natural next step is turning those skills into a funded, mentored open-source project:
+
+* **[Google Summer of Code (GSoC) 2027 Roadmap](@/roadmaps/gsoc.md)** — our direct extension to this guide: organization vetting, strategic pre-application contributions, writing a winning proposal, navigating 2027 AI policies, and alternatives like LFX Mentorship and Outreachy.
