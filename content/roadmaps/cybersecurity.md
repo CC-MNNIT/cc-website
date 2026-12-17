@@ -1,7 +1,7 @@
 +++
 title = "Cybersecurity Engineering Roadmap"
 description = "The most comprehensive practical guide to mastering cybersecurity: security foundations, threat modeling, web application security, network defense, applied cryptography, offensive security and CTFs, malware analysis, cloud security, AI security, blue-team operations, and professional certifications."
-weight = 14
+weight = 16
 
 [extra]
 difficulty = "Beginner to Advanced"

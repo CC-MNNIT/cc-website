@@ -1,7 +1,7 @@
 +++
 title = "DevOps Roadmap"
 description = "A comprehensive, practical guide to mastering DevOps engineering: CI/CD pipelines, Docker containers, Kubernetes orchestration, infrastructure as code, observability, and cloud-native operations."
-weight = 12
+weight = 14
 
 [extra]
 difficulty = "Intermediate to Advanced"

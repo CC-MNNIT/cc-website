@@ -1,6 +1,6 @@
 +++
 title = "Mobile Application Development Master Roadmap"
-weight = 5
+weight = 7
 description = "A comprehensive, practical guide to navigating the application development landscape, understanding native and cross-platform architectures, choosing your path, and mastering mobile engineering fundamentals."
 
 [extra]

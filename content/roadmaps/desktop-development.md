@@ -1,6 +1,6 @@
 +++
 title = "Desktop Application Development Roadmap"
-weight = 10
+weight = 12
 description = "A comprehensive, practical guide to mastering desktop software engineering, comparing architectures from Electron, Tauri, and Dioxus to Flutter, Compose Multiplatform, and native Qt/SwiftUI."
 
 [extra]

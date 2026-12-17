@@ -1,6 +1,6 @@
 +++
 title = "Blockchain Development Roadmap"
-weight = 13
+weight = 15
 description = "A comprehensive, practical guide to mastering blockchain software engineering: distributed systems fundamentals, applied cryptography, EVM internals, Solidity, Foundry, Solana, smart contract security, and decentralized application architecture."
 
 [extra]

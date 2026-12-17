@@ -1,6 +1,6 @@
 +++
 title = "Flutter & Dart Cross-platform Development Roadmap"
-weight = 7
+weight = 9
 description = "A comprehensive, practical guide to mastering cross-platform application development with Dart, Flutter's widget architecture, state management, offline-first data, and multiplatform deployment."
 
 [extra]

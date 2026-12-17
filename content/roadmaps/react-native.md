@@ -1,6 +1,6 @@
 +++
 title = "React Native & Expo Cross-platform Development Roadmap"
-weight = 8
+weight = 10
 description = "A comprehensive, practical guide to mastering cross-platform mobile development with TypeScript, React Native, Expo, the New Architecture, and production deployment."
 
 [extra]
