@@ -1,0 +1,355 @@
+@charset "UTF-8";
+
+/* ============================================
+   SHORTCODE & PROSE COMPONENT STYLES
+   ============================================
+   Code-block colors live in the vendor layer (merged in place);
+   this file holds dark-theme styling for shortcode components.
+*/
+
+/* Utility helper (Tailwind does not emit font-mono; used by events) */
+.font-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+/* Mermaid diagram containers & typography reset:
+   Override vendor pre's `word-break: break-all` and prose's `overflow-wrap: anywhere`
+   so words in diagram nodes and cluster labels never split in half mid-word.
+   Ensure rendered SVG fonts match sans-serif font metrics instead of wide monospace. */
+pre.mermaid {
+    font-family: var(--font-main, 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+pre.mermaid svg {
+    max-width: 100%;
+    height: auto;
+    font-family: var(--font-main, 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+}
+
+pre.mermaid :is(div, span, p, text, foreignObject, .label, .nodeLabel, .edgeLabel, .cluster-label, .cluster-label *) {
+    word-break: normal;
+    overflow-wrap: normal;
+    letter-spacing: normal;
+    font-family: var(--font-main, 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+}
+
+pre.mermaid .cluster-label,
+pre.mermaid .cluster-label foreignObject,
+pre.mermaid .cluster-label span,
+pre.mermaid .cluster-label text {
+    overflow: visible;
+}
+
+/* Mermaid diagram containers - dark theme */
+:is([data-theme="dark"], [data-theme="cc-dark"]) pre.mermaid {
+    background: rgba(24, 24, 27, 0.6);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(63, 63, 70, 0.4);
+    border-radius: 0.75rem;
+    padding: 2rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+}
+
+:is([data-theme="dark"], [data-theme="cc-dark"])[data-brightness="darker"] pre.mermaid {
+    background: rgba(10, 10, 10, 0.7);
+    border-color: rgba(39, 39, 42, 0.5);
+}
+
+:is([data-theme="dark"], [data-theme="cc-dark"])[data-brightness="lighter"] pre.mermaid {
+    background: rgba(39, 39, 42, 0.6);
+    border-color: rgba(82, 82, 91, 0.4);
+}
+
+:is([data-theme="dark"], [data-theme="cc-dark"]) pre.mermaid svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Mermaid diagram containers - light theme */
+:is([data-theme="light"], [data-theme="cc-light"]) pre.mermaid {
+    background: rgba(248, 250, 252, 0.9);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 0.75rem;
+    padding: 2rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+}
+
+:is([data-theme="light"], [data-theme="cc-light"]) pre.mermaid svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Alerts - dark theme contrast */
+[data-theme="cc-dark"] .alert {
+    border-width: 1px;
+    border-style: solid;
+    padding: 1rem 1.25rem;
+    border-radius: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+[data-theme="cc-dark"] .alert-info.alert-soft {
+    background: rgba(14, 165, 233, 0.12);
+    border-color: rgba(14, 165, 233, 0.3);
+    color: #bae6fd;
+}
+
+[data-theme="cc-dark"][data-brightness="darker"] .alert-info.alert-soft {
+    background: rgba(14, 165, 233, 0.08);
+    border-color: rgba(14, 165, 233, 0.25);
+    color: #7dd3fc;
+}
+
+[data-theme="cc-dark"] .alert-success.alert-soft {
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(34, 197, 94, 0.3);
+    color: #bbf7d0;
+}
+
+[data-theme="cc-dark"][data-brightness="darker"] .alert-success.alert-soft {
+    background: rgba(34, 197, 94, 0.08);
+    border-color: rgba(34, 197, 94, 0.25);
+    color: #86efac;
+}
+
+[data-theme="cc-dark"] .alert-warning.alert-soft {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #fde68a;
+}
+
+[data-theme="cc-dark"][data-brightness="darker"] .alert-warning.alert-soft {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.25);
+    color: #fbbf24;
+}
+
+[data-theme="cc-dark"] .alert-error.alert-soft {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #fecaca;
+}
+
+[data-theme="cc-dark"][data-brightness="darker"] .alert-error.alert-soft {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+}
+
+/* Badges - dark theme visibility */
+[data-theme="cc-dark"] .badge {
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.375rem;
+}
+
+[data-theme="cc-dark"] .badge-soft {
+    border-width: 1px;
+    border-style: solid;
+}
+
+[data-theme="cc-dark"] .badge-primary.badge-soft {
+    background: rgba(156, 163, 175, 0.15);
+    border-color: rgba(156, 163, 175, 0.4);
+    color: #e5e7eb;
+}
+
+[data-theme="cc-dark"] .badge-secondary.badge-soft {
+    background: rgba(107, 114, 128, 0.15);
+    border-color: rgba(107, 114, 128, 0.4);
+    color: #d1d5db;
+}
+
+[data-theme="cc-dark"] .badge-accent.badge-soft {
+    background: rgba(148, 163, 184, 0.15);
+    border-color: rgba(148, 163, 184, 0.4);
+    color: #f1f5f9;
+}
+
+[data-theme="cc-dark"] .badge-info.badge-soft {
+    background: rgba(14, 165, 233, 0.15);
+    border-color: rgba(14, 165, 233, 0.4);
+    color: #bae6fd;
+}
+
+[data-theme="cc-dark"] .badge-success.badge-soft {
+    background: rgba(34, 197, 94, 0.15);
+    border-color: rgba(34, 197, 94, 0.4);
+    color: #bbf7d0;
+}
+
+[data-theme="cc-dark"] .badge-warning.badge-soft {
+    background: rgba(245, 158, 11, 0.15);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #fde68a;
+}
+
+[data-theme="cc-dark"] .badge-error.badge-soft {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fecaca;
+}
+
+/* Browser mockup & collapse - dark theme */
+[data-theme="cc-dark"] :is(.mockup-browser, .collapse) {
+    border-color: rgba(63, 63, 70, 0.2);
+    background: rgba(24, 24, 27, 0.3);
+}
+
+[data-theme="cc-dark"][data-brightness="darker"] :is(.mockup-browser, .collapse) {
+    border-color: rgba(39, 39, 42, 0.3);
+    background: rgba(10, 10, 10, 0.5);
+}
+
+[data-theme="cc-dark"] .collapse-title {
+    font-weight: 600;
+    color: #e5e7eb;
+}
+
+[data-theme="cc-dark"] .mockup-browser-toolbar {
+    background: rgba(39, 39, 42, 0.5);
+    border-bottom: 1px solid rgba(63, 63, 70, 0.3);
+}
+
+[data-theme="cc-dark"] .mockup-browser-toolbar .input {
+    background: rgba(24, 24, 27, 0.6);
+    border-color: rgba(63, 63, 70, 0.3);
+    color: #d1d5db;
+}
+
+/* Gallery and image containers - dark theme */
+[data-theme="cc-dark"] .gallery-item a {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+}
+
+[data-theme="cc-dark"] .gallery-item a:hover {
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+}
+
+/* Pretty links - dark and light themes */
+.pretty-link-card {
+    border-radius: 0.75rem;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.pretty-link-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.pretty-link-card .pretty-link-title {
+    margin-top: 0;
+    margin-bottom: 0.25rem;
+}
+
+.pretty-link-card .pretty-link-description {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+}
+
+[data-theme="cc-dark"] .pretty-link-card {
+    background: rgba(24, 24, 27, 0.55);
+    border: 1px solid rgba(63, 63, 70, 0.4);
+    border-left: 3px solid rgba(148, 163, 184, 0.35);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="cc-dark"] .pretty-link-card:hover {
+    background: rgba(39, 39, 42, 0.65);
+    border-color: rgba(96, 165, 250, 0.5);
+    border-left-color: #60a5fa;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="cc-dark"] .pretty-link-icon-box {
+    background: rgba(148, 163, 184, 0.1);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #60a5fa;
+}
+
+[data-theme="cc-dark"] .pretty-link-card:hover .pretty-link-icon-box {
+    background: rgba(96, 165, 250, 0.18);
+    border-color: rgba(96, 165, 250, 0.45);
+    transform: scale(1.06);
+}
+
+[data-theme="cc-dark"] .pretty-link-title {
+    color: #f3f4f6;
+}
+
+[data-theme="cc-dark"] .pretty-link-card:hover .pretty-link-title {
+    color: #93c5fd;
+}
+
+[data-theme="cc-dark"] .pretty-link-description {
+    color: #9ca3af;
+}
+
+[data-theme="cc-dark"] .pretty-link-url {
+    color: #60a5fa;
+    opacity: 0.85;
+}
+
+[data-theme="cc-dark"] .pretty-link-card:hover .pretty-link-url {
+    opacity: 1;
+}
+
+/* Light theme pretty links */
+[data-theme="cc-light"] .pretty-link-card {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-left: 3px solid rgba(59, 130, 246, 0.4);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="cc-light"] .pretty-link-card:hover {
+    background: #ffffff;
+    border-color: rgba(59, 130, 246, 0.5);
+    border-left-color: #2563eb;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="cc-light"] .pretty-link-icon-box {
+    background: rgba(239, 246, 255, 0.9);
+    border: 1px solid rgba(191, 219, 254, 0.8);
+    color: #2563eb;
+}
+
+[data-theme="cc-light"] .pretty-link-card:hover .pretty-link-icon-box {
+    background: rgba(219, 234, 254, 1);
+    border-color: rgba(96, 165, 250, 0.8);
+    transform: scale(1.06);
+}
+
+[data-theme="cc-light"] .pretty-link-title {
+    color: #0f172a;
+}
+
+[data-theme="cc-light"] .pretty-link-card:hover .pretty-link-title {
+    color: #1d4ed8;
+}
+
+[data-theme="cc-light"] .pretty-link-description {
+    color: #475569;
+}
+
+[data-theme="cc-light"] .pretty-link-url {
+    color: #2563eb;
+    opacity: 0.9;
+}
