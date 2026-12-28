@@ -47,23 +47,25 @@ jobs:
           path: gh-pages-repo
           fetch-depth: 0
 
-      - name: Deploy to root (preserve preview folder)
+      - name: Deploy to root (preserve preview and pr-* folders)
         run: |
           cd gh-pages-repo
           
+          # PR previews (pr-preview.yml) also push to gh-pages; rebase and retry on a race.
+          push_retry() { for i in 1 2 3 4 5; do git push && return 0; sleep $((i * 3)); git pull -q --rebase; done; return 1; }
           # Configure git
           git config user.name github-actions
           git config user.email github-actions@github.com
           
-          # Remove everything except .git, preview folder, and CNAME
-          find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'preview' ! -name 'CNAME' -exec rm -rf {} +
+          # Remove everything except .git, preview folder, per-PR previews (pr-*), and CNAME
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'preview' ! -name 'pr-*' ! -name 'CNAME' -exec rm -rf {} +
           
           # Copy production files
           cp -r ../public/* .
           
           # Commit and push
           git add .
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Deploy production from ${{ github.sha }}" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Deploy production from ${{ github.sha }}" && push_retry)
 
   # Deploy to preview (preview subfolder of gh-pages)
   deploy_preview:
@@ -100,6 +102,8 @@ jobs:
         run: |
           cd gh-pages-repo
           
+          # PR previews (pr-preview.yml) also push to gh-pages; rebase and retry on a race.
+          push_retry() { for i in 1 2 3 4 5; do git push && return 0; sleep $((i * 3)); git pull -q --rebase; done; return 1; }
           # Configure git
           git config user.name github-actions
           git config user.email github-actions@github.com
@@ -111,4 +115,4 @@ jobs:
           
           # Commit and push
           git add preview
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Deploy preview from ${{ github.sha }}" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Deploy preview from ${{ github.sha }}" && push_retry)
