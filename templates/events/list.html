@@ -16,6 +16,7 @@ Features:
 {% block content %}
 {# Collect all events from subsections #}
 {% set all_events = [] %}
+{% set events_2027 = [] %}
 {% set events_2026 = [] %}
 {% set events_2025 = [] %}
 {% set hackathons = [] %}
@@ -33,7 +34,9 @@ Features:
 {% set_global all_events = [...all_events, event] %}
 {% set event_year = event.date | date(format="%Y") %}
 {% if event.extra.event_type != "program" %}
-{% if event_year == "2026" %}
+{% if event_year == "2027" %}
+{% set_global events_2027 = [...events_2027, event] %}
+{% elif event_year == "2026" %}
 {% set_global events_2026 = [...events_2026, event] %}
 {% elif event_year == "2025" %}
 {% set_global events_2025 = [...events_2025, event] %}
@@ -238,6 +241,8 @@ Features:
                 <span class="filter-label">Year</span>
                 <div class="filter-buttons" role="tablist" data-filter="year">
                     <button class="filter-btn active" role="tab" data-value="all">All</button>
+                    <button class="filter-btn" role="tab" data-value="2027">2027 <span class="filter-count">{{
+                            events_2027 | length }}</span></button>
                     <button class="filter-btn" role="tab" data-value="2026">2026 <span class="filter-count">{{
                             events_2026 | length }}</span></button>
                     <button class="filter-btn" role="tab" data-value="2025">2025 <span class="filter-count">{{
