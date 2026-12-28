@@ -119,8 +119,9 @@
             window.darkBrightness = darkBrightness;
             window.lightBrightness = lightBrightness;
             
-            // Get theme from localStorage or use fallback
-            var currentUserTheme = localStorage.getItem('theme') || fallbackTheme;
+            // Get theme from localStorage (may throw when storage is blocked) or use fallback
+            window.getSavedTheme = function () { try { return localStorage.getItem('theme'); } catch (e) { return null; } };
+            var currentUserTheme = window.getSavedTheme() || fallbackTheme;
             var actualTheme = themeMapping[currentUserTheme] || currentUserTheme;
             
             // Determine brightness based on current theme
@@ -177,12 +178,10 @@
         {% endif %}
     </style>
 
-    {% if page %}
-        {% if page.description %}
-            <meta name="description" content="{{ page.description }}" />
-        {% elif config.description %}
-            <meta name="description" content="{{ config.description }}" />
-        {% endif %}
+    {% if page and page.description %}
+        <meta name="description" content="{{ page.description }}" />
+    {% elif section and section.description %}
+        <meta name="description" content="{{ section.description }}" />
     {% elif config.description %}
         <meta name="description" content="{{ config.description }}" />
     {% endif %}
@@ -234,15 +233,29 @@
         {%- endif -%}
       " />
       <meta property="og:url" content="{{ current_url | safe }}" />
+      <link rel="canonical" href="{{ current_url | safe }}" />
       <meta property="og:type" content="website" />
       {% if page and page.extra.thumbnail %}
       <meta property="og:image" content="{{ get_url(path=page.extra.thumbnail) | safe }}" />
       {% elif config.extra.default_thumbnail %}
       <meta property="og:image" content="{{ get_url(path=config.extra.default_thumbnail) | safe }}" />
       {% endif %}
+      {% if page and page.relative_path is starting_with(pat="blog/") %}
+      {%- set ld_authors = [] -%}
+      {%- if page.extra.authors is defined and page.extra.authors -%}
+        {%- for a in page.extra.authors -%}{%- if a.name is defined -%}{%- set_global ld_authors = [...ld_authors, {"@type": "Person", "name": a.name}] -%}{%- else -%}{%- set_global ld_authors = [...ld_authors, {"@type": "Person", "name": a}] -%}{%- endif -%}{%- endfor -%}
+      {%- elif page.extra.author is defined and page.extra.author -%}
+        {%- set_global ld_authors = [{"@type": "Person", "name": page.extra.author}] -%}
+        {%- if page.extra.author2 is defined and page.extra.author2 -%}{%- set_global ld_authors = [...ld_authors, {"@type": "Person", "name": page.extra.author2}] -%}{%- endif -%}
+      {%- endif -%}
+      {%- if page.extra.thumbnail -%}{%- set ld_image = get_url(path=page.extra.thumbnail) -%}{%- else -%}{%- set ld_image = get_url(path=config.extra.default_thumbnail) -%}{%- endif -%}
+      {%- if page.updated -%}{%- set ld_modified = page.updated -%}{%- else -%}{%- set ld_modified = page.date -%}{%- endif -%}
+      {%- set ld = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": page.title, "description": page.description | default(value=""), "datePublished": page.date, "dateModified": ld_modified, "author": ld_authors, "image": ld_image, "url": page.permalink, "mainEntityOfPage": {"@type": "WebPage", "@id": page.permalink}, "publisher": {"@type": "Organization", "name": "Computer Coding Club", "logo": {"@type": "ImageObject", "url": get_url(path=config.extra.default_thumbnail)}}} -%}
+      <script type="application/ld+json">{{ ld | json_encode | replace(from="<", to="<") | safe }}</script>
+      {% endif %}
 
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content="{% if page %}{{ page.title }}{% else %}{{ config.title }}{% endif %}" />
+      <meta name="twitter:title" content="{% if page %}{{ page.title }}{% elif section and section.title %}{{ section.title }}{% else %}{{ config.title }}{% endif %}" />
       <meta name="twitter:description" content="
         {%- if page and page.description -%}
           {{ page.description }}
@@ -441,7 +454,7 @@ default(value="")) %}
 <div class="navbar opacity-95 fixed top-0 left-0 right-0 z-50 h-16 border-b border-gray-500/15 backdrop-blur-3xl">
     <!-- Mobile hamburger (and Desktop on Root Page) -->
     <div class="flex-none {% if not is_root_page %}lg:hidden{% endif %}">
-        <label for="my-drawer-2" class="btn btn-square btn-ghost">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost" aria-label="Open menu">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                 class="inline-block w-5 h-5 stroke-current">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16">
@@ -620,7 +633,7 @@ default(value="")) %}
             {% if not disable_theme_toggle %}
             <li class="flex items-center">
                 <label class="swap swap-rotate btn btn-ghost btn-circle">
-                    <input type="checkbox" class="theme-controller" value="cc-dark" aria-labelledby="swap color" />
+                    <input type="checkbox" class="theme-controller" value="cc-dark" aria-label="Toggle dark mode" />
                     <svg class="swap-off h-5 w-5 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                         <path
                             d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Zm0,9A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z" />
@@ -761,7 +774,7 @@ default(value="")) %}
                         {% if config.extra.footer_links %}
                             {% for link in config.extra.footer_links %}
                             <li>
-                                <a href="{{ link.url }}">
+                                <a href="{{ get_url(path=link.url) | safe }}">
                                     {{ link.name }}
                                 </a>
                             </li>
@@ -897,7 +910,7 @@ default(value="")) %}
     {% if config.build_search_index %}
     <div class="px-2 pt-4 pb-0 flex flex-col items-center gap-2">
         <div class="w-full flex items-center gap-2">
-            <label for="search-modal" class="input w-full flex items-center justify-between text-left bg-base-100 cursor-pointer border-gray-500/15 hover:border-gray-500/55 hover:border-1 transition" aria-label="검색">
+            <label for="search-modal" class="input w-full flex items-center justify-between text-left bg-base-100 cursor-pointer border-gray-500/15 hover:border-gray-500/55 hover:border-1 transition" aria-label="Search">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
@@ -1089,13 +1102,13 @@ default(value="")) %}
 {% component badge_warning() %}<div class="badge badge-soft badge-warning">{{ body | markdown(inline=true) | safe }}</div>{% endcomponent badge_warning %}
 
 {% component collapse(title="Collapse Title") %}
-<div tabindex="0" class="collapse collapse-arrow bg-base-100 border-gray-500/15 border"><div class="collapse-title font-semibold">{{ title | default(value="Collapse Title") }}</div><div class="collapse-content text-sm">{{ body | markdown | safe }}</div></div>{% endcomponent collapse %}
+<details class="collapse collapse-arrow bg-base-100 border-gray-500/15 border"><summary class="collapse-title font-semibold select-none cursor-pointer">{{ title | default(value="Collapse Title") }}</summary><div class="collapse-content text-sm">{{ body | markdown | safe }}</div></details>{% endcomponent collapse %}
 
 {% component mermaid() %}
 <pre class="mermaid border border-gray-500/15">{{ body }}</pre>{% endcomponent mermaid %}
 
 {% component pretty_link(url, title="", description="", image="") %}
-<div class="pretty-link-card group"><a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="block"><div class="flex items-start gap-4 p-5">{% if image %}<div class="flex-shrink-0 pretty-link-image-wrapper"><img src="{{ image }}" alt="{{ title | default(value=url) }}" class="pretty-link-image" /></div>{% endif %}<div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-2 mb-2"><h3 class="pretty-link-title">{% if title %}{{ title }}{% else %}{{ url | safe }}{% endif %}</h3><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div>{% if description %}<p class="pretty-link-description">{{ description }}</p>{% endif %}<div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>{{ url | replace(from="https://", to="") | replace(from="http://", to="") | truncate(length=60) }}</div></div></div></a></div>{% endcomponent pretty_link %}
+<div class="pretty-link-card not-prose group my-4"><a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="block no-underline"><div class="flex items-start gap-4 p-5">{% if image %}<div class="flex-shrink-0 pretty-link-image-wrapper"><img src="{{ image }}" alt="{{ title | default(value=url) }}" class="pretty-link-image" /></div>{% else %}<div class="flex-shrink-0 pretty-link-icon-box"><svg class="w-5 h-5 pretty-link-lead-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></div>{% endif %}<div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-3 mb-1.5"><h4 class="pretty-link-title font-semibold text-base leading-snug">{% if title %}{{ title }}{% else %}{{ url | safe }}{% endif %}</h4><div class="pretty-link-icon-wrapper"><svg class="pretty-link-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></div></div>{% if description %}<p class="pretty-link-description text-sm leading-relaxed mb-2">{{ description }}</p>{% endif %}<div class="pretty-link-url"><svg class="w-3.5 h-3.5 mr-1.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg><span>{{ url | replace(from="https://", to="") | replace(from="http://", to="") | truncate(length=60) }}</span></div></div></div></a></div>{% endcomponent pretty_link %}
 
 {% component image(src, alt="", class="", base="") %}
 <img src="{% if src is starting_with(pat="http") %}{{ src | safe }}{% else %}{{ get_url(path=base ~ '/' ~ src) | safe }}{% endif %}" alt="{{ alt }}" {% if class %}class="{{ class }}"{% endif %} />{% endcomponent image %}

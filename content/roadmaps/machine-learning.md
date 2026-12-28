@@ -156,3 +156,9 @@ This timeline is flexible and should be adapted to your learning speed.
 - Be active on kaggle.
 
 **Start your Machine Learning journey today.**
+
+---
+
+## Where to Next: Deep Learning Specialization
+
+Ready to go beyond Phase 4 into a full deep learning curriculum? Continue directly with our **[Deep Learning Roadmap](@/roadmaps/deep-learning.md)** — three shared phases (neural network fundamentals, optimizers/training, PyTorch) followed by dedicated tracks in **NLP & LLMs**, **Reinforcement Learning**, and **Computer Vision**.

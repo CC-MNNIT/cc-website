@@ -482,6 +482,8 @@
     box-shadow: 0 15px 40px rgba(255, 199, 88, 0.45);
 }
 
+[data-theme="cc-dark"] .hero-btn-primary,
+[data-theme="cc-dark"] .hero-btn-primary span,
 [data-theme="cc-dark"] .hero-btn-primary svg {
     color: #0E0604 !important;
 }
@@ -642,6 +644,7 @@
 .hero-progress {
     display: flex;
     gap: 0.5rem;
+    min-width: 0;
 }
 
 .hero-progress-item {

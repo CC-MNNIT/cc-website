@@ -1,8 +1,9 @@
 
 import os
 import sys
+import tempfile
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 
 # Config
 ROOT_DIR = Path(__file__).parent.parent.parent
@@ -11,26 +12,47 @@ CONTENT_DIR = ROOT_DIR / "content"
 DATA_DIR = ROOT_DIR / "data"
 CONFIG_FILE = ROOT_DIR / "config.toml"
 
+# Image limits: keep full-size web images under ~1920px and ~600 KB.
+MAX_DIMENSION = 1920
+WEBP_QUALITY = 78
+MAX_WEBP_BYTES = 600 * 1024
+
 # Skip these folders
 IGNORE_DIRS = {STATIC_IMAGES_DIR / "teams"}
 # Extensions to process
-TARGET_EXTS = {".jpg", ".jpeg", ".png", ".JPG", ".JPEG", ".PNG"}
+TARGET_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
 def optimize_image(image_path):
     """
-    Converts image to WebP (quality 85) and returns new path.
+    Converts image to WebP (quality 78), resizing to MAX_DIMENSION,
+    and returns the new path. Existing WebP files are replaced in place.
     """
     try:
         new_path = image_path.with_suffix(".webp")
-        
-        # Open and Convert
+
         with Image.open(image_path) as img:
-            # Handle RGBA for PNGs
+            img = ImageOps.exif_transpose(img)
             if img.mode not in ('RGB', 'RGBA'):
-                img = img.convert('RGBA')
-            
-            img.save(new_path, "WEBP", quality=85, method=6)
-            
+                has_alpha = 'A' in img.getbands() or 'transparency' in img.info
+                img = img.convert('RGBA' if has_alpha else 'RGB')
+
+            if max(img.size) > MAX_DIMENSION:
+                img.thumbnail(
+                    (MAX_DIMENSION, MAX_DIMENSION),
+                    getattr(Image, "Resampling", Image).LANCZOS,
+                )
+
+            fd, tmp_name = tempfile.mkstemp(
+                dir=new_path.parent, prefix=f".{new_path.stem}.", suffix=".tmp"
+            )
+            os.close(fd)
+            try:
+                img.save(tmp_name, "WEBP", quality=WEBP_QUALITY, method=6)
+                os.replace(tmp_name, new_path)
+            finally:
+                if os.path.exists(tmp_name):
+                    os.unlink(tmp_name)
+
         return new_path
     except Exception as e:
         print(f"❌ Failed to convert {image_path}: {e}")
@@ -94,7 +116,7 @@ def main():
         # Checks
         if not file_path.is_file():
             continue
-        if file_path.suffix not in TARGET_EXTS:
+        if file_path.suffix.lower() not in TARGET_EXTS:
             continue
             
         # Check exclusion
@@ -107,13 +129,32 @@ def main():
         if is_ignored:
             continue
 
+        # Skip WebP files that already satisfy the size limits.
+        if file_path.suffix.lower() == ".webp":
+            try:
+                with Image.open(file_path) as img:
+                    if (
+                        max(img.size) <= MAX_DIMENSION
+                        and file_path.stat().st_size <= MAX_WEBP_BYTES
+                    ):
+                        continue
+            except Exception as e:
+                print(f"❌ Failed to inspect {file_path}: {e}")
+                continue
+
         print(f"\nProcessing: {file_path.relative_to(STATIC_IMAGES_DIR)}")
         
         # 1. Optimize
         new_path = optimize_image(file_path)
         if not new_path:
             continue
-            
+
+        # Existing WebP files are rewritten in place; no reference update needed.
+        if new_path == file_path:
+            print("    ✅ Optimized in place")
+            processed_count += 1
+            continue
+
         # 2. Update References
         # Paths relative to static/images/ (e.g. "events/hack36/1.jpg")
         # This is the standard way Zola/Hugo content references images in our setup
