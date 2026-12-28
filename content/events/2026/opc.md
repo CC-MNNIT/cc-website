@@ -1,6 +1,6 @@
 +++
-title = "OPC 2026"
-date = 2026-12-28
+title = "OPC GoodBye 2026"
+date = 2026-12-30
 description = "The premier competitive programming arena returns. Prepare your algorithms, sharpen your problem-solving speed, and get ready for the ultimate algorithmic showdown."
 template = "events/single.html"
 
@@ -8,9 +8,9 @@ template = "events/single.html"
 # --- Basic Info ---
 event_type = "contest"
 status = "upcoming"
-badge = "COMING SOON"
-date_label = "Coming Soon • Late 2026"
-location = "MNNIT Allahabad / Online"
+badge = "3 HOURS"
+date_label = "Wednesday, 30 Dec 2026 • 9:00 PM IST"
+location = "Online • Codeforces"
 banner_image = "events/2026/opc/banner.webp"
 show_banner = true
 
@@ -22,7 +22,7 @@ images = [
 
 ## The Ultimate Algorithmic Arena Returns
 
-**OPC (Open Programming Contest) 2026** is on the horizon.
+**OPC GoodBye 2026**, this year’s edition of the **Open Programming Contest**, returns to Codeforces on **Wednesday, 30 December 2026**.
 
 Organized annually by the **Computer Coding Club (CCC), MNNIT Allahabad**, OPC is the signature individual competitive programming contest designed to test pure problem-solving intuition, mathematical ingenuity, and raw coding speed under intense time constraints.
 
@@ -30,7 +30,7 @@ Organized annually by the **Computer Coding Club (CCC), MNNIT Allahabad**, OPC i
 
 ### What to Expect
 
-While the problem-setting team is crafting this year's contest behind closed doors, here is what coders can prepare for:
+Here’s what to expect from this year’s three-hour contest.
 
 - **Original, Curated Problem Set**: Diverse algorithmic challenges ranging from greedy techniques and dynamic programming to advanced graph theory and data structures.
 - **High-Intensity Speed Coding**: An adrenaline-packed contest format where every second and every submission penalty counts.
@@ -39,12 +39,31 @@ While the problem-setting team is crafting this year's contest behind closed doo
 
 ---
 
-### Stay Tuned
+### Contest Details
 
-Details regarding the official date, host platform, registration links, and contest timeline will be announced soon. 
+- **Date** — Wednesday, 30 December 2026
+- **Start time** — 9:00 PM IST
+- **Duration** — 3 hours
+- **Platform** — [Codeforces](https://codeforces.com/group/hUywLYmr80/contests)
+
+Read the [official contest announcement](https://codeforces.com/group/hUywLYmr80/blog/entry/19264) on the CC Club Codeforces blog.
+
+### How to Participate
+
+**Both steps are mandatory.**
+
+1. [Fill out the Google Form](https://forms.gle/8iEpjX8gqJVGpauX6).
+2. [Join the CC Club Codeforces group](https://codeforces.com/group/hUywLYmr80).
+
+On contest day, open the [group’s contest list](https://codeforces.com/group/hUywLYmr80/contests) and select **OPC GoodBye 2026**.
+
+---
+
+### Stay Tuned
 
 Keep grinding your standard algorithms, sharpen your implementation speed on Codeforces and AtCoder, and get ready for the final coding battle of 2026.
 
-Follow the club channels for teaser drops and early registration alerts:
+Follow the club on Instagram for contest updates or email us with any questions.
+
 - **Instagram**: [@cc.club.mnnit](https://www.instagram.com/cc.club.mnnit/)
 - **Queries**: [computer.club@mnnit.ac.in](mailto:computer.club@mnnit.ac.in)
