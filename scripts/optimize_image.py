@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 import os
 import sys
-from PIL import Image
+from PIL import Image, ImageOps
 import argparse
 
-def process_image(input_path, output_path=None, quality=80):
+def process_image(input_path, output_path=None, quality=78, max_dimension=1920):
     """
-    Converts an image to WebP format with compression.
+    Converts an image to WebP format with compression and resizing.
     """
     try:
         # Open the image
         with Image.open(input_path) as img:
+            img = ImageOps.exif_transpose(img)
             # Convert to RGB if necessary (e.g. for PNGs with transparency if saving as JPEG, 
             # but WebP supports transparency so RGBA is fine)
             if img.mode not in ('RGB', 'RGBA'):
-                img = img.convert('RGBA')
+                has_alpha = 'A' in img.getbands() or 'transparency' in img.info
+                img = img.convert('RGBA' if has_alpha else 'RGB')
+
+            if max_dimension and max(img.size) > max_dimension:
+                img.thumbnail(
+                    (max_dimension, max_dimension),
+                    getattr(Image, "Resampling", Image).LANCZOS,
+                )
 
             # Determine output path
             if output_path is None:
@@ -44,7 +52,8 @@ def main():
     parser = argparse.ArgumentParser(description="Convert and compress images to WebP.")
     parser.add_argument("input", help="Path to the input image file")
     parser.add_argument("-o", "--output", help="Path to the output file (optional)")
-    parser.add_argument("-q", "--quality", type=int, default=80, help="Compression quality (0-100, default: 80)")
+    parser.add_argument("-q", "--quality", type=int, default=78, help="Compression quality (0-100, default: 78)")
+    parser.add_argument("--max-dimension", type=int, default=1920, help="Maximum width/height in pixels (default: 1920)")
     
     args = parser.parse_args()
     
@@ -52,7 +61,7 @@ def main():
         print(f"❌ Input file not found: {args.input}")
         sys.exit(1)
         
-    process_image(args.input, args.output, args.quality)
+    process_image(args.input, args.output, args.quality, args.max_dimension)
 
 if __name__ == "__main__":
     main()
